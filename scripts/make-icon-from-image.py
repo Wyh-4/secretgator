@@ -1,4 +1,4 @@
-﻿r"""从任意图片生成 Windows 多尺寸图标：build/icon.ico + build/icon.png。
+r"""从任意图片生成 Windows 多尺寸图标：build/icon.ico + build/icon.png。
 
 用法：
     backend\.venv\Scripts\python.exe scripts\make-icon-from-image.py <源图路径>

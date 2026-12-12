@@ -1,4 +1,4 @@
-﻿# SecretGator 工程契约 v0.1（前后端唯一事实来源）
+# SecretGator 工程契约 v0.1（前后端唯一事实来源）
 
 > 本文件是 UI 层、Electron 容器层、Python 核心层三方的对接契约。任何实现偏离本文件即为 bug。
 > 需求来源：`F:\SecretGator 项目开发文档 v0.1.md`。

@@ -1,4 +1,4 @@
-﻿/** Contract-driven constants and the demo payload. */
+/** Contract-driven constants and the demo payload. */
 
 export const APP_NAME = 'SecretGator';
 export const APP_TAGLINE = 'LOCAL · OFFLINE';

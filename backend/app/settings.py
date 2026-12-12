@@ -1,4 +1,4 @@
-﻿"""本地配置与 API Key 存储。
+"""本地配置与 API Key 存储。
 
 契约（docs/CONTRACT.md §2.4）：
 - 配置目录优先 --config-dir（Electron 传 app.getPath('userData')），否则 %APPDATA%\\SecretGator；
