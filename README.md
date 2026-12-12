@@ -4,12 +4,16 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)](https://github.com/Wyh-4/secretgator/releases)
 [![Release](https://img.shields.io/github/v/release/Wyh-4/secretgator)](https://github.com/Wyh-4/secretgator/releases)
+[![CI](https://github.com/Wyh-4/secretgator/actions/workflows/ci.yml/badge.svg)](https://github.com/Wyh-4/secretgator/actions/workflows/ci.yml)
+
 > **Feed the gator, not the cloud.**
 > Redact secrets locally, *then* send the safe text to your LLM.
 
 [English](./README.md) · [简体中文](./README.zh.md)
 
-![SecretGator main window](docs/screenshots/hero.png)
+### ⬇ [Download for Windows](https://github.com/Wyh-4/secretgator/releases/latest) · [Portable build](https://github.com/Wyh-4/secretgator/releases/latest) · [中文说明](README.zh.md)
+
+![SecretGator in action: paste a log, secrets become typed placeholders](docs/screenshots/demo.gif)
 
 SecretGator is a local-first desktop app for one very common, very risky moment: you want to paste an
 error log into a cloud LLM, but the log contains an API key, an internal IP, a database password or a
