@@ -1,0 +1,378 @@
+﻿# SecretGator
+
+> **把日志里的密钥、IP、密码在本地换成占位符，再由你决定要不要把这份安全文本交给大模型。**
+
+SecretGator 是一款**本地优先**的桌面端敏感数据脱敏工具。你把报错日志粘进来，它在你的电脑上
+（不联网、不上传）用正则 + 词典规则把 API Key、内网 IP、邮箱、手机号、身份证、数据库连接串、
+人名/公司名/地名替换成 `<API_KEY_1>`、`<IP_ADDRESS_1>` 这类类型化占位符；确认没有遗漏后，
+你才可以选择用**自己的** API Key 把这份脱敏文本发给大模型分析。
+
+一句话立场：**你的数据，你说了算。**
+
+---
+
+## 核心特性
+
+| 特性 | 说明 |
+|---|---|
+| **断网可用** | 脱敏引擎 100% 本地运行：PyInstaller 打包的 Python 内核 + 随包分发的词表，运行时零下载。拔掉网线，`/api/redact` 和界面脱敏照常工作。 |
+| **零环境门槛** | 交付形态是 Windows 安装包（NSIS）或免安装单文件（portable），双击即用。用户不需要装 Python、Node.js、Docker，也看不到任何黑色控制台窗口。 |
+| **BYOK（Bring Your Own Key）** | 不代管额度、不限制供应商。Base URL / Model / API Key 由用户自己填，兼容任意 OpenAI 兼容接口；密钥用 Windows DPAPI 加密存本地。 |
+| **物理隔离的两阶段** | 脱敏与分析是两个独立接口：`/api/redact` 只收原文、`/api/analyze` 只收脱敏文本。分析按钮在脱敏完成前禁用，服务端还会二次扫描强格式密钥，命中直接 400 拒发。 |
+| **可见、可核对** | 每个替换项返回 `entities` / `spans`，前端据此精确高亮；同一实体全文复用同一个编号（`<IP_ADDRESS_1>` 始终指同一台机器），映射表可逐条还原。 |
+| **安全默认** | 后端只监听 `127.0.0.1` 随机端口，一次性 64 位令牌随进程生灭；令牌只经 Electron IPC 交给渲染进程，绝不写入日志或错误弹窗。 |
+
+---
+
+## ASCII 架构图
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Electron 主进程  electron/main.js                                        │
+│  单实例锁 · 无边框窗口(frame:false) · 静默拉起后端 · 退出时 taskkill /T /F  │
+│                                                                          │
+│   BrowserWindow ◄── contextBridge ◄── electron/preload.js                │
+│        │  window.secretgator.getRuntime() → {apiBase, token, version}    │
+│        │                                                                 │
+│        └── child_process.spawn(python|secretgator-backend.exe, 隐藏窗口) │
+└───────────────────────────────┬──────────────────────────────────────────┘
+                                │ stdout 一行握手：
+                                │ __SECRETGATOR_READY__ {"port":51234,"token":"…","pid":1234}
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Python 本地引擎  backend/app/  (FastAPI + uvicorn，只监听 127.0.0.1)       │
+│   GET  /api/health   (免 token，供 Electron 探活)                         │
+│   POST /api/redact   正则极速层 → 软隐私层(词表+线索) → 占位符映射层        │
+│   POST /api/analyze  二次兜底扫描 → SSE 流式调用用户的大模型                │
+│   GET/PUT /api/config  本地凭据管理（DPAPI 加密，不回传明文 key）           │
+│   词表：app/redactor/data/*.txt（随包分发，运行时不下载）                   │
+└───────────────────────────────┬──────────────────────────────────────────┘
+                                │ 仅当用户点击"AI 智能分析"且已配置 Key
+                                ▼
+                    用户自己的 OpenAI 兼容大模型 API
+```
+
+三层之间的唯一通道是 `http://127.0.0.1:<随机端口>`，请求头 `X-DR-Token` 校验。
+窗口关闭 → Electron 杀掉整棵子进程树 → 本地引擎退出，无孤儿进程。
+
+---
+
+## 目录结构
+
+```
+SecretGator/
+├─ electron/                      # Electron 容器层（本仓库）
+│  ├─ main.js                     # 单实例、无边框窗口、拉起后端、IPC、退出清理
+│  └─ preload.js                  # contextBridge 暴露 window.secretgator
+├─ frontend/                      # React + Vite + TS + Tailwind 界面
+│  ├─ src/
+│  └─ dist/                       # npm run build:web 产物（打包进 asar）
+├─ backend/                       # Python 核心（FastAPI）
+│  ├─ app/
+│  │  ├─ main.py                  # 入口：token 校验 / 路由 / 握手
+│  │  ├─ runtime.py               # 端口申请 / token / 握手 / runtime.json
+│  │  ├─ settings.py              # 配置目录 + DPAPI 密钥存储
+│  │  ├─ analyzer.py              # BYOK 流式分析 + 中文错误映射
+│  │  └─ redactor/                # 正则层 / 软隐私层 / 占位符映射 / 词表 data/
+│  ├─ tests/  samples/            # pytest 与回归样例
+│  ├─ requirements.txt
+│  ├─ secretgator-backend.spec   # PyInstaller onefile 规格
+│  └─ dist/secretgator-backend.exe   # npm run build:backend 产物
+├─ scripts/                       # 开发与打包脚本（Node ESM，零第三方依赖）
+│  ├─ dev.mjs                     # 一键：后端 + Vite + Electron，Ctrl+C 全清理
+│  ├─ backend.mjs                 # 只启动开发后端（8765）
+│  ├─ build-web.mjs               # 构建前端
+│  ├─ build-backend.mjs           # PyInstaller 打包后端
+│  ├─ smoke.mjs                   # 后端契约冒烟测试（真实起进程 + 真实 HTTP）
+│  ├─ dist-win.mjs                # 完整打包链路
+│  ├─ make-icon.mjs / .py         # Pillow 生成图标
+│  ├─ pyi_runtime_stdio.py        # PyInstaller 运行时钩子（noconsole 下恢复 stdout）
+│  └─ _shared.mjs                 # 路径 / 子进程 / 进程树清理 / HTTP 轮询
+├─ build/                         # 打包资源：icon.ico / icon.png
+├─ resources/                     # extraResources 预留目录
+├─ docs/
+│  ├─ CONTRACT.md                 # 前后端唯一事实来源
+│  └─ DEVELOPMENT.md              # 本地实测记录（命令 + 结果）
+├─ dist_electron/                 # electron-builder 输出（nsis + portable）
+└─ package.json                   # 根：electron、electron-builder、全部 npm scripts
+```
+
+---
+
+## 开发运行
+
+### 0. 环境
+
+- Windows 10/11 x64
+- Node.js ≥ 20（实测 v24.16.0，npm 11.13.0）
+- Python 3.13 + 仓库内虚拟环境 `backend/.venv`
+
+### 1. 安装依赖（一次性）
+
+```powershell
+cd E:\github.dsh\逃课通\SecretGator
+
+# 根目录：Electron + electron-builder（会下载约 100MB 的 Electron 二进制）
+npm install
+
+# 前端依赖
+npm --prefix frontend install
+
+# 后端依赖（若 backend/.venv 尚未创建）
+python -m venv backend\.venv
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+# 打包与图标工具（仅开发/打包需要）
+backend\.venv\Scripts\python.exe -m pip install pyinstaller pillow
+```
+
+### 2. 一条命令启动开发环境
+
+```powershell
+npm run dev
+```
+
+`scripts/dev.mjs` 会依次：
+
+1. 用 `backend\.venv\Scripts\python.exe -m app.main --dev --config-dir %TEMP%\secretgator-dev-config`
+   拉起后端（固定端口 **8765**，dev token `dev-local-token`；若 8765 已被健康后端占用则直接复用）；
+2. 用 `npm --prefix frontend run dev` 拉起 Vite（**http://localhost:5173**）；
+3. 轮询 5173 就绪后启动 Electron；Electron 主进程再次探活 8765，**复用**这个后端后显示窗口；
+4. 按 **Ctrl+C** 或在界面关闭窗口时，按 Electron → Vite → 后端的顺序用 `taskkill /PID <pid> /T /F`
+   杀掉整棵进程树（macOS/Linux 用 SIGTERM → SIGKILL）。
+
+也可以拆开跑：
+
+```powershell
+npm run backend     # 只起后端 8765（可用浏览器/curl 直接调接口）
+npm run web         # 只起 Vite 5173（浏览器打开时前端会回退到 dev API + dev token）
+npm start           # 只起 Electron（它会自己 spawn 后端）
+```
+
+开发模式下的目录约定：
+
+| 用途 | 路径 |
+|---|---|
+| 后端配置（dev） | `%TEMP%\secretgator-dev-config\config.json` |
+| 运行时信息 | `<config-dir>\runtime.json`（含 port/pid，不含 token） |
+| Electron 用户数据 | `%APPDATA%\SecretGator`（与生产一致） |
+| 后端 stderr 日志 | `%APPDATA%\SecretGator\backend.log`（带时间戳） |
+| Vite dev server | `http://localhost:5173` |
+| 后端 dev API | `http://127.0.0.1:8765`，token `dev-local-token` |
+
+### 3. 冒烟测试（后端契约）
+
+```powershell
+npm run smoke
+```
+
+真实拉起 `backend/.venv/Scripts/python.exe -m app.main --dev --config-dir <临时目录>`，
+解析握手 → 校验 `/api/health`、带/不带 token 的 `/api/redact`、`/api/analyze` 兜底 400，
+最后杀掉进程树并断言其退出。退出码 0/1，可直接接 CI。
+
+### 4. 前端构建 / 后端打包
+
+```powershell
+npm run build:web       # tsc --noEmit && vite build → frontend/dist
+npm run build:backend   # PyInstaller onefile → backend/dist/secretgator-backend.exe
+npm run icon            # 重新生成 build/icon.ico + icon.png（默认图标）
+
+# 换成自己的图标（png/jpg 均可，建议 ≥256x256 正方形）
+backend\.venv\Scripts\python.exe scripts\make-icon-from-image.py "D:\你的图.png"
+npm run build:backend && npx electron-builder --win   # 重新打包后图标生效（快捷方式图标跟随 exe）
+```
+
+---
+
+## 断网验证步骤（核心卖点，可复现）
+
+```powershell
+# 1. 先确认后端在跑（npm run dev 或 npm run backend）
+# 2. 断网：拔掉网线 / 禁用"以太网 + WLAN"网卡，或用防火墙阻断
+# 3. 直接调用本地脱敏接口（token 用 dev 固定值）
+curl.exe -s -X POST http://127.0.0.1:8765/api/redact ^
+  -H "Content-Type: application/json" ^
+  -H "X-DR-Token: dev-local-token" ^
+  -d "{\"text\":\"db=postgresql://root:p@ss@10.0.0.12:5432/prod key=sk-proj-abcdefghijklmnopqrstuvwxyz0123456789 ip=192.168.1.10\"}"
+
+# 期望：HTTP 200，返回 <CONNECTION_STRING_1> / <API_KEY_1> / <IP_ADDRESS_1>，
+#       原文中的连接串密码、sk- key、内网 IP 全部消失。
+```
+
+界面上同样验证：
+
+1. 断网后打开应用，状态灯仍为绿色"本地引擎就绪 · 离线可用"；
+2. 粘贴含密钥的日志 → 点击"脱敏" → 正常返回占位符结果并高亮；
+3. 此时点击"AI 智能分析"，应得到**中文**提示（`NETWORK_OFFLINE` 或 `CONFIG_MISSING`），
+   而不是卡死或抛出原始异常堆栈——脱敏链路不受影响，这是设计目标。
+
+---
+
+## 接口速查表
+
+后端只监听 `127.0.0.1`，端口随机（dev 固定 8765）。除 `/api/health` 外，
+**所有接口都要求请求头 `X-DR-Token: <token>`**（或 `Authorization: Bearer <token>`），
+否则 `401 {"detail":"缺少或无效的本地令牌"}`。完整字段见 `docs/CONTRACT.md` §2。
+
+| 方法 | 路径 | Token | 联网 | 入参 | 出参 / 说明 |
+|---|---|---|---|---|---|
+| GET | `/api/health` | 否 | 否 | — | `{status:"ok", version, mode, ner, encryption, max_text_length}` |
+| POST | `/api/redact` | 是 | 否 | `{text, options?:{enable_ner}}` | `{redacted_text, entities[], spans[], stats}`；`text` 1..200000，超长 `413` |
+| POST | `/api/analyze` | 是 | 是 | `{redacted_text, instruction?, api_key?}` | `text/event-stream`，事件 `start/delta/done/error`；含未脱敏密钥 → `400` |
+| GET | `/api/config` | 是 | 否 | — | `{base_url, model, has_api_key, key_hint, key_source, encrypted}`（绝不返回明文 key） |
+| PUT | `/api/config` | 是 | 否 | `{base_url?, model?, api_key?, clear_api_key?}` | 同 `GET /api/config` |
+| POST | `/api/config/test` | 是 | 是 | `{base_url?, model?, api_key?}` | `{ok, message, latency_ms}`，失败为中文 message |
+
+占位符格式统一为 `<TYPE_N>`（`N` 按类型独立从 1 递增，同一原文复用同一编号）：
+`API_KEY` / `PRIVATE_KEY` / `JWT` / `IP_ADDRESS` / `EMAIL` / `PHONE_NUMBER` / `ID_CARD` /
+`BANK_CARD` / `CONNECTION_STRING` / `MAC_ADDRESS` / `INTERNAL_HOST` / `WECHAT` / `QQ` /
+`BIRTH_DATE` / `AGE` / `CERTIFICATE` / `STUDENT_ID` / `PERSON` / `ORGANIZATION` /
+`LOCATION` / `MAJOR`。
+
+Electron 侧 IPC（`window.secretgator`）：
+
+| API | 返回 | 说明 |
+|---|---|---|
+| `getRuntime()` | `{apiBase, token, version, dev}` \| `null` | 后端未就绪时为 `null` |
+| `window.minimize()` / `maximize()` / `close()` | `boolean` | 自绘标题栏的窗口控制 |
+| `window.isMaximized()` | `boolean` | 当前最大化状态 |
+| `window.onMaximizeChange(cb)` | `() => void` | 订阅最大化变化，返回取消订阅函数 |
+| `versions` | `{electron, chrome}` | 版本信息 |
+
+---
+
+## 打包步骤
+
+```powershell
+# 一条命令：构建前端 → 打包后端 → electron-builder --win
+npm run dist:win
+```
+
+它等价于依次执行：
+
+```powershell
+npm run build:web        # frontend/dist/index.html
+npm run build:backend    # backend/dist/secretgator-backend.exe（PyInstaller onefile）
+npx electron-builder --win --publish never
+```
+
+产物在 `dist_electron/`：
+
+- `SecretGator Setup <version>.exe` —— NSIS 安装包（可选安装目录）；
+- `SecretGator-<version>-portable.exe` —— 免安装单文件。
+
+打包配置（`package.json` 的 `build` 字段）：`appId=com.secretgator.app`、
+`productName=SecretGator`、`directories.output=dist_electron`、
+`files=[electron/**, frontend/dist/**, package.json]`、
+`extraResources=[backend/dist/secretgator-backend.exe → secretgator-backend.exe]`、
+`win.target=[nsis, portable]`、`win.icon=build/icon.ico`、`nsis.oneClick=false`。
+
+运行时 Electron 用 `process.resourcesPath\secretgator-backend.exe` 定位后端，
+用 `app.getPath('userData')`（`%APPDATA%\SecretGator`）作为 `--config-dir`；
+生产模式永远不传 `--dev`（随机端口 + 64 位一次性 token）。
+
+---
+
+## 体积与启动耗时
+
+| 指标 | 实测 | 说明 |
+|---|---|---|
+| NSIS 安装包体积 | **98.7 MB** | 契约目标 < 120MB，达标 |
+| portable 单文件体积 | **98.5 MB** | |
+| 后端 exe 体积 | **21.0 MB** | PyInstaller onefile（含 Python 运行时） |
+| 后端冷启动（exe → 握手） | **≈ 1.0 s** | 生产模式，含 PyInstaller 解包 |
+| Electron 窗口显示 | **≈ 2.3 s** | 双击 → 窗口可见 |
+| 单次脱敏耗时 | **2–8 ms** | 678 字符样例 2 ms；7,036 字符简历 8 ms |
+| 测试规模 | **75 项 pytest + 13 项 smoke** | 全绿 |
+
+> 实测命令与原始输出记录在 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)。
+> ⚠️ 本机环境限制：**从 `E:\github.dsh` 目录树启动的 exe 会被安全策略拦下**（Electron/安装器均秒退），
+> 所以构建与运行要在该目录之外进行（本次用 `F:\drbuild` 暂存打包）；安装包装到
+> `%LOCALAPPDATA%\Programs\SecretGator` 后一切正常。详见 DEVELOPMENT.md §7。
+
+---
+
+## 安全说明
+
+1. **只监听环回**：`127.0.0.1` + 系统随机空闲端口（dev 固定 8765），不对外网开放，不做端口转发。
+2. **一次性 token**：每次启动 `secrets.token_hex(32)` 生成，随进程生灭；除 `GET /api/health`
+   外所有接口校验 `X-DR-Token`（也接受 `Authorization: Bearer`）。token 只通过 IPC `runtime:get`
+   交给渲染进程，**绝不写入日志、绝不出现在错误弹窗里**；握手行本身不落盘。
+3. **密钥加密存储**：Windows 用 DPAPI（`ctypes` 调 `CryptProtectData`）加密后 base64 存入
+   `%APPDATA%\SecretGator\config.json` 的 `api_key_enc`；`GET /api/config` 只返回
+   `has_api_key` 与 `key_hint`（如 `sk-…c3f1`）。无 DPAPI 的环境降级为明文并在返回体标记
+   `encrypted:false`，界面会提示风险。
+4. **不记录敏感数据**：后端 `access_log=False`，日志不记录请求行；Electron 只把后端 stderr
+   追加进 `backend.log`（带时间戳、2MB 轮转），写入前还会把 token 打码。
+5. **物理隔离两阶段**：`/api/analyze` 只接受 `redacted_text`，服务端再用 `find_strong_secrets`
+   扫一遍强格式密钥/连接串/身份证等，命中即 `400` 拒发；即使没有配置 API Key，也是 400 而不是 500。
+6. **Electron 加固**：`contextIsolation:true`、`nodeIntegration:false`、`sandbox:true`、
+   不启用 remote 模块；`will-navigate` 拦截离开应用的导航；`setWindowOpenHandler` 一律 deny
+   （仅 `https:` 交给系统浏览器）；权限请求全部拒绝；渲染进程看不到 `ipcRenderer` 原始对象。
+7. **无遥测、无中转**：项目不自建任何中转服务，脱敏结果与映射表始终留在本机内存/本机配置目录。
+
+---
+
+## 已知限制
+
+- **软隐私是规则 + 词典方案**：人名/机构名/地名靠姓氏表、机构后缀、地名表与线索词识别，
+  不是深度学习 NER。召回率有限（生僻姓名、无后缀机构名可能漏），但误杀率低；`options.enable_ner=false`
+  可只跑正则层。这是 v0.1 的明确取舍（见开发文档"风险"章节）。
+- **本期仅 Windows**：打包目标是 NSIS + portable，图标为 `.ico`；macOS 需要单独的签名/公证与 `.icns`，
+  不在本期范围（Electron 主进程已留出非 Windows 的 `SIGTERM` 清理分支）。
+- **单段文本**：一次只能处理一段（上限 200000 字符），不做批量文件、目录扫描、数据库直连。
+- **无自动更新 / 无代码签名**：首次运行 Windows SmartScreen 可能提示"未知发布者"。
+- **AI 分析依赖用户自备 Key 与外网**：断网时分析功能按设计报错（中文提示），脱敏功能不受影响。
+- **词表是静态资源**：随包分发，运行时不更新；新增词表需重新打包。
+
+---
+
+## FAQ
+
+**Q：真的完全不联网吗？**
+A：脱敏链路（`/api/redact`、正则层、软隐私层、词表）零网络调用，运行时也不下载任何模型。
+只有你主动点击"AI 智能分析"且配置了 API Key 时，后端才会把**已脱敏文本**发给你指定的模型接口。
+
+**Q：会不会把我的日志传到你们服务器？**
+A：本项目没有服务器、没有中转、没有遥测。原文只在本机内存里走脱敏流水线，映射表只在本机内存中，
+随响应返回给本机界面。
+
+**Q：为什么窗口是无边框的，怎么拖动/最大化？**
+A：界面自绘标题栏（`-webkit-app-region: drag`），右侧按钮通过 preload 调用
+`window.secretgator.window.minimize()/maximize()/close()`。
+
+**Q：关掉窗口后 Python 进程会不会残留？**
+A：不会。`before-quit` / 窗口 `close` / `window-all-closed` 都会执行
+`taskkill /PID <pid> /T /F`（Windows）杀整棵进程树；`npm run dev` 的 Ctrl+C 也会清理
+Electron / Vite / 后端三个进程树。可用任务管理器搜 `secretgator-backend` 验证。
+
+**Q：端口会冲突吗？**
+A：生产模式由系统分配随机空闲端口；dev 模式优先 8765，被占用时后端自动退回随机端口并在握手行
+里告知 Electron。`npm run dev` 还会复用已在 8765 上运行的健康后端，避免重复拉起。
+
+**Q：怎么确认脱敏真的生效？**
+A：跑 `npm run smoke`（13 项断言，覆盖占位符存在性、原文消失、401、400 兜底、无残留进程）；
+界面右栏会高亮每个占位符，并可查看 `entities` 映射表。
+
+**Q：双击安装包提示 Microsoft Defender SmartScreen「无法识别的应用」？**
+A：安装包未做代码签名（无证书），属于预期提示。点「更多信息」→「仍要运行」即可；
+如需根治，需要购买代码签名证书并配置 electron-builder 的 `win.signingHashAlgorithms` / `certificateFile`。
+
+**Q：安装时报 "Could not create temporary directory!"？**
+A：这是 NSIS 安装器的临时目录冲突，通常是同时跑了两份安装器（或上一次安装未退出）。
+在任务管理器结束多余的 `SecretGator Setup *.exe` / `Un_A*.exe` 后重试即可（本次已复现并验证）。
+
+**Q：为什么从项目目录里双击 `win-unpacked\SecretGator.exe` 会闪退？**
+A：本机对 `E:\github.dsh` 这棵目录树下的可执行文件有安全策略拦截（Electron/安装器都会秒退），
+与程序本身无关。请使用安装后的 `%LOCALAPPDATA%\Programs\SecretGator\SecretGator.exe`；
+开发时也请把构建目录放在该路径之外，详见 `docs/DEVELOPMENT.md` §7。
+**Q：为什么打包出来的 exe 这么大？**
+A：单文件里含 Python 运行时、FastAPI/uvicorn/pydantic/openai 等依赖。安装包中含 Electron
+（Chromium + Node），属于同类桌面应用的正常量级。
+
+---
+
+## 相关文档
+
+- [`docs/CONTRACT.md`](docs/CONTRACT.md) —— 前后端唯一事实来源（运行模型、HTTP 接口、脱敏流水线、验收清单）
+- [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) —— 本地实测命令与结果（后端启动、smoke、前端构建、打包）
+- [`docs/requirements-v0.1.md`](docs/requirements-v0.1.md) —— 产品需求背景（原始需求文档）

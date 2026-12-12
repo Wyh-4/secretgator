@@ -1,0 +1,80 @@
+{
+  "name": "secretgator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "本地优先的敏感数据脱敏桌面工具：把日志里的密钥/IP/密码在本地换成占位符，再决定要不要交给大模型",
+  "author": "Wyh-4",
+  "license": "MIT",
+  "homepage": "https://github.com/Wyh-4/secretgator",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Wyh-4/secretgator.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Wyh-4/secretgator/issues"
+  },
+  "keywords": [
+    "redaction",
+    "privacy",
+    "llm",
+    "logs",
+    "secrets",
+    "offline",
+    "electron",
+    "byok"
+  ],
+  "main": "electron/main.js",
+  "scripts": {
+    "backend": "node scripts/backend.mjs",
+    "web": "npm --prefix frontend run dev",
+    "dev": "node scripts/dev.mjs",
+    "build:web": "node scripts/build-web.mjs",
+    "build:backend": "node scripts/build-backend.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "dist:win": "node scripts/dist-win.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.secretgator.app",
+    "productName": "SecretGator",
+    "copyright": "Copyright © 2026 SecretGator",
+    "asar": true,
+    "directories": {
+      "buildResources": "build",
+      "output": "dist_electron"
+    },
+    "files": [
+      "electron/**",
+      "frontend/dist/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "backend/dist/secretgator-backend.exe",
+        "to": "secretgator-backend.exe"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "SecretGator"
+    },
+    "portable": {
+      "artifactName": "SecretGator-${version}-portable.exe"
+    }
+  }
+}

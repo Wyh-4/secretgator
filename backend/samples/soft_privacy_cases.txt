@@ -1,0 +1,28 @@
+# ============================================================
+# SecretGator soft-privacy sample (PERSON / ORGANIZATION / LOCATION)
+# Contract: docs/CONTRACT.md section 3.2
+# Expected: names / orgs / locations are replaced by placeholders,
+#           while ordinary English prose is NOT treated as a name.
+# ============================================================
+
+[contact]
+联系人：张伟
+姓名：李娜
+作者：王强
+负责人：陈晓明
+我们已通知 John Smith 参加评审。
+
+[organization]
+公司名称：北京星辰科技有限公司
+签约主体：上海云帆信息技术有限公司
+合作方为杭州明德医院。
+
+[location]
+地址：北京市海淀区中关村大街1号
+所在地：广东省深圳市南山区科技园
+发货到四川省成都市武侯区。
+
+[negative]
+Retry the request after a short delay.
+The build finished in 12 seconds.
+Release 1.2.3 has no known issues.

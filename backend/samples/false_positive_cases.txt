@@ -1,0 +1,52 @@
+# ============================================================
+# SecretGator false-positive regression sample
+# Contract: docs/CONTRACT.md section 3.2 (mis-kill guardrails)
+# Expected: redact() returns ZERO spans and the original text
+#           byte-for-byte. Version numbers, timestamps, dates,
+#           amounts, coordinates, order ids, ports and plain
+#           technical text must all survive.
+# ============================================================
+
+[build]
+service_version=1.2.3
+resolved_dependency=version 1.2.3.4
+patch_level=v2.0.1
+release_branch=release/1.2.3
+built_at=2024-01-02
+deployed_at=2024-01-02 12:30:45
+elapsed=12:30:45
+retry_window=00:00:30
+build_stamp=2024.01.02.1530
+
+[metrics]
+latency_p95_ms=1234
+duration_seconds=12
+coverage_percent=98.75
+amount=19.99
+discount=1.2.3
+geo_lat_lng=39.9042,116.4074
+ratio=0.1
+
+[http]
+listen=localhost:8080
+debug_url=http://localhost:8080/api/health
+timeout=30s
+http_status=500
+content_length=1284
+
+[orders]
+order_id=202401020001
+invoice_serial=202401020002
+retry_count=3
+epoch_ms=1704169845000
+
+[ci]
+run_id=202401020001
+commit=9f86d08
+plan_hash=9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+cache_key=build-1284
+matrix=py313
+
+[notes]
+The build finished in 12 seconds and retried 3 times.
+Deployment v2.0.1 depends on version 1.2.3.4.

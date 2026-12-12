@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+backend/.venv/
+backend/build/
+backend/dist/
+backend/.pytest_cache/
+
+# Node / Electron
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist_electron/
+*.log
+
+# 本地配置与密钥（绝不入库）
+config.json
+runtime.json
+.env
+.env.local
+
+# 系统
+Thumbs.db
+.DS_Store
+
+# 临时产物
+*.err
+.tmp-*
+backend/tmp_*

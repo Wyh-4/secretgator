@@ -1,0 +1,47 @@
+# ============================================================
+# SecretGator real-world logs sample (strong-format hits)
+# Used by backend/tests/test_contract_redaction.py
+# Contract: docs/CONTRACT.md section 3.1 / section 3.2
+# ============================================================
+
+# --- nginx access log (private + public IPv4) ---
+192.168.1.10 - - [02/Jan/2024:12:30:45 +0800] "GET /api/v1/orders?page=2 HTTP/1.1" 500 1284 "-" "Mozilla/5.0"
+10.0.0.5 - deploy [02/Jan/2024:12:30:46 +0800] "POST /api/v1/redact HTTP/1.1" 413 57 "-" "curl/8.4.0"
+203.0.113.45 - - [02/Jan/2024:12:31:02 +0800] "GET /healthz HTTP/1.1" 200 15 "-" "kube-probe/1.29"
+
+# --- docker-compose environment ---
+MYSQL_HOST=db-primary.prod.internal
+MYSQL_PORT=3306
+DATABASE_URL=mysql://appuser:Pa55w0rd@db-primary.prod.internal:3306/payments
+# AWS_ACCESS_KEY_ID=<synthesized in tests>
+# SLACK_BOT_TOKEN=<synthesized in tests>
+ALERT_PHONE=13812345678
+
+# --- shell history ---
+# OPENAI_API_KEY=<synthesized in tests>
+curl -s -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c" https://api.example.com/v1/me
+psql "postgresql://analyst:R3ad0nly@10.2.3.4:5432/warehouse" -c "select count(*) from orders"
+redis-cli -h cache-node-01.lan ping
+
+# --- PEM private key (synthesized in tests) ---
+
+# --- Python traceback ---
+Traceback (most recent call last):
+  File "/srv/app/handlers/orders.py", line 88, in create_order
+    db.execute(sql, params)
+psycopg2.OperationalError: could not connect to server: Connection refused
+	Is the server running on host "cache-node-01.lan" and accepting TCP/IP connections on port 6379?
+During handling of the above exception, another exception occurred:
+ValueError: order payload rejected for customer zhang.wei@example.com
+
+# --- SQL error ---
+ERROR 1062 (23000): Duplicate entry '202401020001' for key 'orders.PRIMARY'
+contact dba-team@corp.example.cn for details
+
+# --- CI log ---
+[2024-01-02 12:30:45] Build #1284 started on runner 172.16.31.4
+[2024-01-02 12:30:46] npm ci completed in 12s
+[2024-01-02 12:30:48] Uploading artifact to https://minio.shanghai.internal/bucket/build-1284.tar
+[2024-01-02 12:30:50] NIC 00:1A:2B:3C:4D:5E registered on vlan 20
+[2024-01-02 12:30:51] employee ID 11010519491231002X verified
+[2024-01-02 12:30:52] payment card 4111111111111111 charged

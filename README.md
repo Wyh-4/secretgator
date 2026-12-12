@@ -1,1 +1,170 @@
 # SecretGator
+
+> **Feed the gator, not the cloud.**
+> Redact secrets locally, *then* send the safe text to your LLM.
+
+[English](./README.md) · [简体中文](./README.zh.md)
+
+![SecretGator main window](docs/screenshots/hero.png)
+
+SecretGator is a local-first desktop app for one very common, very risky moment: you want to paste an
+error log into a cloud LLM, but the log contains an API key, an internal IP, a database password or a
+customer's phone number.
+
+It replaces those values with typed placeholders (`<API_KEY_1>`, `<IP_ADDRESS_1>`, …) **on your machine,
+with no network access**, shows you exactly what changed, and only then — if you explicitly click
+analyze — sends the sanitized text to the model **you** configured with **your own** API key.
+
+- 🔌 **Offline by design** — redaction runs 100% locally; unplug the network and it still works.
+- 🧠 **LLM-friendly output** — placeholders keep type and identity (`<IP_ADDRESS_1>` is always the same
+  host), so the model still understands the incident.
+- 🔑 **BYOK, no middleman** — you bring the base URL, model and key; nothing is proxied through a server.
+- 🖥️ **Zero setup** — a signed-out-of-the-box Windows installer; no Python/Node/Docker on the user side.
+
+## Why it exists
+
+Sending a stack trace to GPT/Claude is normal engineering life. Sending the stack trace **with
+`sk-proj-…`, `postgresql://root:p@ss@10.0.0.12/prod` and a customer's ID card in it** is a data breach.
+Existing tools are either SaaS (your data leaves anyway), library-level (not usable by non-developers),
+or redact blindly to `***` (destroying the context the model needs).
+
+SecretGator is the missing last step before "copy → paste into ChatGPT".
+
+## What it catches
+
+| Group | Types |
+|---|---|
+| Credentials | `API_KEY` (OpenAI/AWS/GitHub/Slack/Google/Stripe/generic assignments), `PRIVATE_KEY` (PEM), `JWT`, `CONNECTION_STRING` (mysql/postgres/mongo/redis/jdbc/password=/密码：), `INTERNAL_HOST` (`*.internal`, `*.corp`, …) |
+| Network & devices | `IP_ADDRESS` (IPv4 + IPv6), `MAC_ADDRESS` |
+| Personal | `EMAIL`, `PHONE_NUMBER`, `ID_CARD` (checksum-validated), `BANK_CARD` (Luhn), `WECHAT`, `QQ`, `BIRTH_DATE`, `AGE` |
+| Soft privacy (dictionary + cue rules) | `PERSON` (Chinese surnames, resume-style names, `WANG Yuhan`), `ORGANIZATION` (`…有限公司`, `…大学`, `院系：`), `LOCATION` (`地址：`, gazetteer), `MAJOR`, `CERTIFICATE`, `STUDENT_ID` |
+| False-positive guards | `v1.2.3`, `version 1.2.3.4`, `12:30:45`, `2024-01-02`, `39.9042,116.4074`, order numbers, timestamps, UUIDs are **not** touched |
+
+Real-world check on a 7,036-character resume: **64 redactions in ~10 ms**, zero leftovers for name,
+phone, email, WeChat, QQ, birth date, age, student ID, certificate numbers, school, college, major and
+hometown — while version strings, timestamps, coordinates and order numbers survived.
+
+## How it works
+
+```
+paste log ──► regex layer ──► soft-privacy layer ──► placeholder map ──► safe text
+               (secrets)      (names/orgs/places)      (<TYPE_N>, stable)      │
+                                                                              ▼
+                                                              你确认后才可点「AI 智能分析」
+                                                                              │
+                                                                              ▼
+                                                    one-shot /api/analyze → your OpenAI-compatible API
+                                                    (server re-scans for secrets; 400 if found)
+```
+
+- **Two physically separated stages.** `/api/redact` accepts raw text and never talks to the network;
+  `/api/analyze` accepts only already-redacted text, and re-scans it server-side as a last gate.
+- **Regex first, then soft privacy.** Dangerous secrets are removed before any dictionary scanning.
+- **Stable numbering.** The same value maps to the same placeholder everywhere in the document; each
+  type has its own counter, so `<IP_ADDRESS_1>` and `<PERSON_1>` never collide.
+- **Mapping stays local.** Entities are returned to the UI for highlighting/restoring and never leave
+  the machine; the mapping table lives in memory for the session only.
+
+## Architecture
+
+| Layer | Stack | Responsibility |
+|---|---|---|
+| UI | React 18 + Vite + TypeScript + Tailwind, dark frameless window | split view, highlights, status light, mapping table, SSE stream |
+| Shell | Electron 33 + electron-builder | frameless window, silently spawns the backend, random localhost port + one-time token, kills the process tree on exit |
+| Core | Python 3.13 + FastAPI/uvicorn, PyInstaller single-file | regex + soft-privacy pipeline, config/DPAPI, BYOK streaming client |
+| Packaging | PyInstaller `--onefile`, electron-builder NSIS + portable | 21 MB backend, ~99 MB installer, ~2.3 s to first window |
+
+The three layers speak only over `http://127.0.0.1:<random-port>` with an `X-DR-Token` header.
+The backend never listens on a public interface, and no telemetry or update check exists.
+
+## Quick start
+
+### Option A — installer (Windows 10/11 x64)
+
+Download `SecretGator Setup <version>.exe` from Releases, run it, done.
+The build is currently **unsigned**, so SmartScreen may warn once: *More info → Run anyway*.
+Install to an English-only path (the Electron runtime cannot start from some non-ASCII/blocked paths).
+
+### Option B — from source
+
+```powershell
+git clone https://github.com/Wyh-4/secretgator.git
+cd secretgator
+
+python -m venv backend\.venv
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+
+npm install
+npm --prefix frontend install
+
+npm run dev        # backend (8765) + Vite (5173) + Electron window
+npm run smoke      # 13 backend contract checks
+npm test           # placeholders, false-positive guards, resume regressions (76 tests)
+```
+
+Build artifacts:
+
+```powershell
+npm run build:web       # frontend/dist
+npm run build:backend   # backend/dist/secretgator-backend.exe (PyInstaller onefile)
+npm run dist:win        # dist_electron/SecretGator Setup <version>.exe + portable
+```
+
+> **Environment note:** build and run from a normal ASCII path. On some hardened machines, executables
+> launched from certain directories are blocked by policy — that is an OS restriction, not a bug.
+
+## API at a glance
+
+| Method | Path | Network | Purpose |
+|---|---|---|---|
+| GET | `/api/health` | no | liveness for the Electron splash gate (no token) |
+| POST | `/api/redact` | **no** | `{text, options}` → `{redacted_text, entities, spans, stats}` |
+| POST | `/api/analyze` | yes (your key) | `{redacted_text}` → SSE `start/delta/done/error` |
+| GET/PUT | `/api/config` | no | base URL / model / masked key status |
+| POST | `/api/config/test` | yes | connectivity check with readable Chinese errors |
+
+All endpoints except `/api/health` require `X-DR-Token`; the token is generated per launch and handed
+to the renderer over IPC, never written to logs.
+
+## Security model
+
+1. **Loopback only.** Random port on `127.0.0.1`, no public bind, no port forwarding.
+2. **One-time token.** `secrets.token_hex(32)` per launch; not persisted.
+3. **Secrets at rest.** Windows DPAPI (`CryptProtectData`) encrypts the API key in
+   `%APPDATA%\SecretGator\config.json`; `GET /api/config` only returns `key_hint`.
+4. **No content logging.** `access_log=False`; the Electron log masks tokens and never logs payloads.
+5. **Two-stage gate.** `/api/analyze` rejects text containing strong-format secrets with HTTP 400.
+6. **Hardened renderer.** `contextIsolation`, `nodeIntegration:false`, `will-navigate` blocked,
+   `window.open` denied, no remote module.
+
+## Measured on this machine
+
+| Metric | Value |
+|---|---|
+| Backend handshake (PyInstaller exe → ready) | ≈ 1.0 s |
+| Double-click → window visible | ≈ 2.3 s |
+| Redaction, 678-char log | 2–7 ms |
+| Redaction, 7,036-char resume (64 hits) | ≈ 10 ms |
+| Installer / backend exe | 98.8 MB / 21.0 MB |
+| Tests | 76 pytest + 13 smoke, green |
+
+## Limitations & roadmap
+
+- Soft privacy is **dictionary + cue rules**, not a learned NER model: rare names or organizations
+  without a suffix may be missed. Precision is prioritized over recall; `enable_ner=false` disables it.
+- **Windows only** for now (NSIS + portable). macOS needs signing/notarization.
+- **Unsigned build** → SmartScreen prompt on first run.
+- Single text block (≤ 200,000 chars); no batch files, directory scans or DB connections yet.
+
+Planned: custom dictionary / allow-list, batch mode, macOS build, signed releases, more entity types
+(usernames, file paths, internal URLs) and a "paranoid mode" that also masks project/award names.
+
+## Contributing
+
+Issues and PRs are welcome — especially **new regression samples** (`backend/samples/`), false-positive
+reports from real logs (please redact them yourself 🙂), and additional entity types.
+Run `npm run smoke` and `pytest` before opening a PR.
+
+## License
+
+MIT © 2026 Wyh-4
