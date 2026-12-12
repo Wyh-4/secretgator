@@ -73,6 +73,8 @@ paste log ──► regex layer ──► soft-privacy layer ──► placehold
 - **Mapping stays local.** Entities are returned to the UI for highlighting/restoring and never leave
   the machine; the mapping table lives in memory for the session only.
 
+**Want the full, auditable explanation?** → [`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md) walks through the pipeline internals, the false-positive guards, the two-stage gate, the local API hardening, and exactly how to verify each claim yourself in five minutes — including an honest list of what it does *not* protect against.
+
 ## Architecture
 
 | Layer | Stack | Responsibility |

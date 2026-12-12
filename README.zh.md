@@ -9,6 +9,26 @@ SecretGator 是一款**本地优先**的桌面端敏感数据脱敏工具。你�
 
 一句话立场：**你的数据，你说了算。**
 
+[![GitHub stars](https://img.shields.io/github/stars/Wyh-4/secretgator?style=social)](https://github.com/Wyh-4/secretgator/stargazers)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![CI](https://github.com/Wyh-4/secretgator/actions/workflows/ci.yml/badge.svg)](https://github.com/Wyh-4/secretgator/actions/workflows/ci.yml)
+
+**[⬇ 下载 Windows 安装包](https://github.com/Wyh-4/secretgator/releases/latest)** · 免安装 portable 也在 Release 里 · [English](README.md)
+
+![SecretGator 演示：粘贴日志，敏感信息变成类型化占位符](docs/screenshots/demo.gif)
+
+
+## 原理与自证（为什么可以放心）
+
+- **正则先跑**：固定格式的密钥在软隐私扫描之前就被摘掉，明文 Key 不会进入后续环节。
+- **校验器控误杀**：IPv4 段值/版本号上下文、身份证加权校验位、银行卡 Luhn，随机数字过不了。
+- **零下载软隐私**：人名/机构/地名来自随包分发的词表 + 线索规则，运行时不联网、不拉模型。
+- **同值同号**：`<IP_ADDRESS_1>` 全文指同一台机器，每类独立号段，模型仍能读懂上下文。
+- **两阶段闸门**：`/api/redact` 无网络调用；`/api/analyze` 只收脱敏文本，服务端二次扫描，命中即 400。
+- **本地加固**：只监听 127.0.0.1 + 一次性 token + DPAPI 存 Key + 不记录请求内容。
+
+完整的代码级说明、五分钟自证命令、以及**它不防什么**的诚实清单：[`docs/HOW-IT-WORKS.zh.md`](docs/HOW-IT-WORKS.zh.md)（[English](docs/HOW-IT-WORKS.md)）。
+
 ---
 
 ## 核心特性
