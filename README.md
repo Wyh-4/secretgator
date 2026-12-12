@@ -1,5 +1,9 @@
-# SecretGator
+﻿# SecretGator
 
+[![GitHub stars](https://img.shields.io/github/stars/Wyh-4/secretgator?style=social)](https://github.com/Wyh-4/secretgator/stargazers)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)](https://github.com/Wyh-4/secretgator/releases)
+[![Release](https://img.shields.io/github/v/release/Wyh-4/secretgator)](https://github.com/Wyh-4/secretgator/releases)
 > **Feed the gator, not the cloud.**
 > Redact secrets locally, *then* send the safe text to your LLM.
 
