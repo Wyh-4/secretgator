@@ -223,6 +223,23 @@ We will add the rule to `backend/app/redactor/regex_layer.py`, a validator to `v
 possible, and a regression case to `backend/tests/`. This is an intentionally open-ended task — see
 [#4](https://github.com/Wyh-4/secretgator/issues/4) for the running list.
 
+## FAQ
+
+**Does it work offline?**
+Yes. Redaction (regex layer, soft-privacy layer, dictionaries) and local OCR run on your machine with no network calls. The network is only used when you click "AI analysis" with an API key set, and then only the already-redacted text is sent.
+
+**Where is my API key stored?**
+On Windows the key is encrypted with DPAPI (`CryptProtectData`) in `%APPDATA%\SecretGator\config.json`, and the API only returns a `key_hint`. Where DPAPI isn't available, the key is stored in plaintext in the local config file and `GET /api/config` reports `encrypted: false`.
+
+**Can I use Ollama or another OpenAI-compatible endpoint?**
+Yes. You set the Base URL, model and API key yourself, and the analyzer speaks the OpenAI-compatible protocol. Ollama exposes an OpenAI-compatible API under `/v1`, but this project has not tested that setup specifically, so open an issue if it doesn't work.
+
+**Why is the installer about 99 MB?**
+The NSIS installer contains Electron (Chromium + Node) and the Python backend (about 21 MB as a single-file exe). The backend bundles the OCR models and onnxruntime, so the OCR works fully offline.
+
+**Is OCR 100% accurate?**
+No. OCR output is an editable draft. Always review the inserted text before you redact or share it.
+
 ## Contributing
 
 Issues and PRs are welcome — especially **new regression samples** (`backend/samples/`), false-positive
