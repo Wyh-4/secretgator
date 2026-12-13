@@ -1,6 +1,6 @@
 {
   "name": "secretgator",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "本地优先的敏感数据脱敏桌面工具：把日志里的密钥/IP/密码在本地换成占位符，再决定要不要交给大模型",
   "author": "Wyh-4",
@@ -55,8 +55,11 @@
     ],
     "extraResources": [
       {
-        "from": "backend/dist/secretgator-backend.exe",
-        "to": "secretgator-backend.exe"
+        "from": "backend/dist",
+        "to": ".",
+        "filter": [
+          "secretgator-backend*"
+        ]
       }
     ],
     "win": {
@@ -75,6 +78,27 @@
     },
     "portable": {
       "artifactName": "SecretGator-${version}-portable.exe"
-    }
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "maintainer": "Wyh-4 <Wyh-4@users.noreply.github.com>",
+      "artifactName": "SecretGator-${version}-${arch}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.png",
+      "identity": null,
+      "artifactName": "SecretGator-${version}-${arch}.${ext}"
+    },
+    "afterPack": "scripts/after-pack.mjs"
   }
 }

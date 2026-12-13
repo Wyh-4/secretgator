@@ -17,7 +17,8 @@ from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_sub
 
 BASE = os.path.dirname(os.path.abspath(SPEC))
 ROOT = os.path.dirname(BASE)
-ICON = os.path.join(ROOT, "build", "icon.ico")
+import sys as _sys
+ICON = os.path.join(ROOT, "build", "icon.ico") if _sys.platform == "win32" else None
 RUNTIME_HOOK = os.path.join(ROOT, "scripts", "pyi_runtime_stdio.py")
 
 
@@ -211,7 +212,8 @@ exe = EXE(
     upx=False,
     upx_exclude=[],
     runtime_tmpdir=None,
-    console=False,
+    # Windows 用无控制台窗口；Linux/macOS 保持控制台模式（由 Electron 管道接管 stdio）
+    console=(_sys.platform == "win32" and False) or (_sys.platform != "win32"),
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

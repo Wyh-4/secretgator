@@ -1,0 +1,96 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecretGator — 本地脱敏，再交给大模型</title>
+<meta name="description" content="Feed the gator, not the cloud. 本地优先的敏感数据脱敏工具：粘贴日志/截图，密钥、IP、手机号在本机变成类型化占位符，再决定是否交给大模型。">
+<link rel="icon" href="assets/icon.png">
+<style>
+  :root{--bg:#0b0d10;--card:#11151b;--line:#1f2630;--ink:#e6edf3;--muted:#8b98a5;--accent:#22d3ee;--violet:#a78bfa}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,rgba(34,211,238,.14),transparent),var(--bg);color:var(--ink);font:16px/1.65 "Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:980px;margin:0 auto;padding:56px 22px 72px}
+  .hero{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+  .logo{width:96px;height:96px;border-radius:24px;box-shadow:0 20px 60px -18px rgba(34,211,238,.6)}
+  h1{font-size:40px;margin:0;letter-spacing:-.5px}
+  h1 b{color:var(--accent)}
+  .tag{color:var(--muted);margin:6px 0 0;font-size:17px}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 8px}
+  .btn{display:inline-block;padding:12px 20px;border-radius:12px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  .btn.primary{background:linear-gradient(135deg,#22d3ee,#0891b2);color:#041014;border:0}
+  .btn.ghost{background:transparent}
+  .hint{color:var(--muted);font-size:13px;margin-top:10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:34px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card h3{margin:0 0 8px;font-size:16px}
+  .card p{margin:0;color:var(--muted);font-size:14px}
+  h2{margin:46px 0 14px;font-size:22px}
+  .list{display:grid;gap:10px;padding:0;list-style:none}
+  .list li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:14px;color:var(--muted)}
+  .list b{color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--muted);font-weight:500}
+  code{background:#0e1218;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px}
+  footer{color:var(--muted);font-size:13px;margin-top:48px;border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <img class="logo" src="assets/icon.png" alt="SecretGator">
+    <div>
+      <h1>Secret<b>Gator</b></h1>
+      <p class="tag">Feed the gator, not the cloud. · 本地脱敏，再交给大模型</p>
+    </div>
+  </div>
+
+  <div class="btns">
+    <a class="btn primary" href="https://github.com/Wyh-4/secretgator/releases/latest">下载最新版</a>
+    <a class="btn" href="https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.2.0/SecretGator-Setup-0.2.0.exe">国内镜像下载（Windows）</a>
+    <a class="btn ghost" href="https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/README.zh.md">查看文档（jsDelivr）</a>
+  </div>
+  <p class="hint">打不开 github.com？用上面的 jsDelivr / ghproxy 镜像即可；安装包未签名，SmartScreen 请点「更多信息 → 仍要运行」。</p>
+
+  <div class="grid">
+    <div class="card"><h3>🔌 断网可用</h3><p>脱敏引擎 100% 本地运行：正则 + 词典规则，拔掉网线照常工作。</p></div>
+    <div class="card"><h3>📷 粘贴截图识别</h3><p>本地 OCR（PP-OCRv4 模型随包），图片不出本机，结果作为可编辑初稿。</p></div>
+    <div class="card"><h3>🔑 BYOK，无中间商</h3><p>Base URL / 模型 / Key 由你填，Key 用系统 DPAPI 加密存本地。</p></div>
+    <div class="card"><h3>🧠 占位符可读</h3><p>同值同号（<code>&lt;IP_ADDRESS_1&gt;</code> 始终指同一台机器），模型仍能读懂上下文。</p></div>
+  </div>
+
+  <h2>支持哪些平台</h2>
+  <table>
+    <tr><th>平台</th><th>产物</th><th>状态</th></tr>
+    <tr><td>Windows 10/11</td><td>NSIS 安装包 + portable 单文件</td><td>v0.2.0 已发布</td></tr>
+    <tr><td>Linux x64</td><td>AppImage + deb</td><td>由 GitHub Actions 构建（见 release）</td></tr>
+    <tr><td>macOS (Apple Silicon / Intel)</td><td>dmg + zip</td><td>由 GitHub Actions 构建，未签名</td></tr>
+  </table>
+  <p class="hint">macOS 未签名：首次运行执行 <code>xattr -cr /Applications/SecretGator.app</code>；Linux AppImage 需要 <code>chmod +x</code> 后运行。</p>
+
+  <h2>中国大陆访问镜像</h2>
+  <ul class="list">
+    <li><b>文档（jsDelivr）</b>：<a href="https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/README.zh.md">README.zh.md</a> · <a href="https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/README.md">README.md</a></li>
+    <li><b>安装包（ghproxy）</b>：<a href="https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.2.0/SecretGator-Setup-0.2.0.exe">Windows Setup</a> · <a href="https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.2.0/SecretGator-0.2.0-portable.exe">portable</a></li>
+    <li><b>仓库信息（匿名 API）</b>：<a href="https://api.github.com/repos/Wyh-4/secretgator">api.github.com/repos/Wyh-4/secretgator</a></li>
+  </ul>
+  <p class="hint">镜像只是转发，安装包来自 GitHub Release；如镜像失效，把 <code>ghproxy.net</code> 换成 <code>gh-proxy.com</code> 再试。</p>
+
+  <h2>它到底防什么</h2>
+  <ul class="list">
+    <li><b>误贴密钥</b>：sk-*/AKIA/ghp_/PEM/JWT、带密码的连接串、内网 IP、手机号、身份证、银行卡 → 类型化占位符</li>
+    <li><b>软隐私</b>：人名、公司/学校、地址、专业、证件号——词典 + 线索规则，零模型下载</li>
+    <li><b>不误杀</b>：<code>v1.2.3</code>、时间戳、经纬度、订单号保留；身份证有校验位、银行卡过 Luhn</li>
+    <li><b>两阶段</b>：<code>/api/redact</code> 不联网；<code>/api/analyze</code> 只收脱敏文本，服务端二次扫描，命中即 400</li>
+  </ul>
+
+  <footer>
+    MIT © 2026 Wyh-4 · <a href="https://github.com/Wyh-4/secretgator">GitHub</a> ·
+    <a href="https://github.com/Wyh-4/secretgator/blob/main/SECURITY.md">安全策略</a> ·
+    本页由 GitHub Pages 托管
+  </footer>
+</div>
+</body>
+</html>

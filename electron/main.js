@@ -186,7 +186,10 @@ function backendLaunchSpec() {
     };
   }
   return {
-    command: path.join(process.resourcesPath, 'secretgator-backend.exe'),
+    command: path.join(
+      process.resourcesPath,
+      process.platform === 'win32' ? 'secretgator-backend.exe' : 'secretgator-backend',
+    ),
     args: ['--config-dir', userData],
     cwd: userData,
     dev: false,
@@ -262,7 +265,7 @@ async function startBackend() {
   if (!fs.existsSync(spec.command)) {
     throw new Error(
       spec.dev
-        ? `未找到本地引擎解释器：${spec.command}\n请先在 backend 目录执行：python -m venv .venv && .venv\\Scripts\\pip install -r requirements.txt`
+        ? `未找到本地引擎解释器：${spec.command}\n请先在 backend 目录执行：python -m venv .venv && .venv/Scripts|bin/pip install -r requirements.txt`
         : `未找到本地引擎：${spec.command}\n安装包不完整，请重新安装 SecretGator。`
     );
   }

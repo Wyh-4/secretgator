@@ -41,6 +41,18 @@ or redact blindly to `***` (destroying the context the model needs).
 
 SecretGator is the missing last step before "copy → paste into ChatGPT".
 
+## Mirrors for mainland China
+
+If `github.com` is blocked or slow:
+
+- **Docs** — [简体中文](https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/README.zh.md) ·
+  [HOW-IT-WORKS](https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/docs/HOW-IT-WORKS.md) (jsDelivr)
+- **Landing page** — <https://wyh-4.github.io/secretgator/>
+- **Downloads** — [Windows Setup](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.2.0/SecretGator-Setup-0.2.0.exe) ·
+  [portable](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.2.0/SecretGator-0.2.0-portable.exe)
+  (if a proxy is down, swap `ghproxy.net` for `gh-proxy.com`)
+- **Repo JSON (anonymous API)** — <https://api.github.com/repos/Wyh-4/secretgator>
+
 ## What it catches
 
 | Group | Types |

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.0 (in progress)
+
+### Added
+- **Multi-platform builds** via GitHub Actions: Windows (NSIS + portable), Linux (AppImage + deb),
+  macOS (dmg + zip, unsigned). `release-matrix.yml` builds each OS on its own runner, since PyInstaller and
+  electron-builder cannot cross-compile.
+- **GitHub Pages landing page** at <https://wyh-4.github.io/secretgator/> (served from `docs/`).
+- **Mainland-China mirrors** in both READMEs: jsDelivr for docs, ghproxy for installers.
+- `afterPack` hook so the backend binary is `chmod +x` on Linux/macOS.
+
 ## v0.2.0 (2026-12-13)
 
 ### Added

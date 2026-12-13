@@ -45,6 +45,18 @@ SecretGator 是一款**本地优先**的桌面端敏感数据脱敏工具。你�
 
 另外：启动时会有约 **1.7 秒**的丝滑加载动画（呼吸光环 + 进度条 + 淡出），不会一闪而过直接进界面。
 
+## 中国大陆访问镜像
+
+如果 `github.com` 打不开或很慢：
+
+- **文档**：[README.zh.md](https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/README.zh.md) ·
+  [原理说明](https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/docs/HOW-IT-WORKS.zh.md)（jsDelivr）
+- **落地页**：<https://wyh-4.github.io/secretgator/>
+- **安装包**：[Windows Setup](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.2.0/SecretGator-Setup-0.2.0.exe) ·
+  [portable](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.2.0/SecretGator-0.2.0-portable.exe)
+  （镜像失效就把 `ghproxy.net` 换成 `gh-proxy.com`）
+- **仓库信息（匿名 API）**：<https://api.github.com/repos/Wyh-4/secretgator>
+
 ## 核心特性
 
 | 特性 | 说明 |
