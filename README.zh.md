@@ -52,9 +52,10 @@ SecretGator 是一款**本地优先**的桌面端敏感数据脱敏工具。你�
 - **文档**：[README.zh.md](https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/README.zh.md) ·
   [原理说明](https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/docs/HOW-IT-WORKS.zh.md)（jsDelivr）
 - **落地页**：<https://wyh-4.github.io/secretgator/>
-- **安装包**：[Windows Setup](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.2.0/SecretGator-Setup-0.2.0.exe) ·
-  [portable](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.2.0/SecretGator-0.2.0-portable.exe)
-  （镜像失效就把 `ghproxy.net` 换成 `gh-proxy.com`）
+- **安装包**（v0.3.0，ghproxy 镜像；失效就换 `gh-proxy.com`）：
+  - Windows：[安装版](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator.Setup.0.3.0.exe) · [portable](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-portable.exe)
+  - Linux：[AppImage](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-x86_64.AppImage) · [.deb](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-amd64.deb)
+  - macOS（Apple Silicon）：[dmg](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-arm64.dmg)
 - **仓库信息（匿名 API）**：<https://api.github.com/repos/Wyh-4/secretgator>
 
 ## 核心特性

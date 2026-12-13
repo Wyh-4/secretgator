@@ -48,9 +48,10 @@ If `github.com` is blocked or slow:
 - **Docs** — [简体中文](https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/README.zh.md) ·
   [HOW-IT-WORKS](https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/docs/HOW-IT-WORKS.md) (jsDelivr)
 - **Landing page** — <https://wyh-4.github.io/secretgator/>
-- **Downloads** — [Windows Setup](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.2.0/SecretGator-Setup-0.2.0.exe) ·
-  [portable](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.2.0/SecretGator-0.2.0-portable.exe)
-  (if a proxy is down, swap `ghproxy.net` for `gh-proxy.com`)
+- **Downloads** (v0.3.0, via ghproxy — swap `ghproxy.net` for `gh-proxy.com` if one is down):
+  - Windows: [Setup](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator.Setup.0.3.0.exe) · [portable](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-portable.exe)
+  - Linux: [AppImage](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-x86_64.AppImage) · [.deb](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-amd64.deb)
+  - macOS (Apple Silicon): [dmg](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-arm64.dmg)
 - **Repo JSON (anonymous API)** — <https://api.github.com/repos/Wyh-4/secretgator>
 
 ## What it catches
