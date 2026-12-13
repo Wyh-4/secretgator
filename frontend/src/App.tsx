@@ -12,7 +12,8 @@ import type { DockTab, Entity, RedactSpan } from './lib/types';
 import { useAnalyze } from './lib/useAnalyze';
 import { useBackendHealth } from './lib/useBackendHealth';
 import { useRedact } from './lib/useRedact';
-import { entityKey } from './lib/utils';
+import { entityKey, getErrorMessage } from './lib/utils';
+import { ocrImage } from './lib/api';
 
 export default function App() {
   const { toast } = useToast();
@@ -25,6 +26,8 @@ export default function App() {
   const [dockTab, setDockTab] = useState<DockTab>('mapping');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [instruction, setInstruction] = useState('');
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [ocrNote, setOcrNote] = useState<string | null>(null);
 
   const redact = useRedact(text);
   const analyze = useAnalyze();
@@ -86,6 +89,54 @@ export default function App() {
     redact.reset();
     analyze.clear();
   };
+
+
+  const handleImagePaste = useCallback(
+    async (dataUrl: string): Promise<void> => {
+      if (!ready) {
+        toast({
+          variant: 'error',
+          title: '本地引擎未就绪',
+          description: '等状态灯变绿后再粘贴图片。',
+        });
+        return;
+      }
+      setOcrBusy(true);
+      setOcrNote(null);
+      try {
+        const res = await ocrImage(dataUrl);
+        const recognized = res.text.trim();
+        if (!recognized) {
+          toast({
+            variant: 'info',
+            title: '未识别到文字',
+            description: '换一张更清晰、对比度更高的截图试试。',
+          });
+          return;
+        }
+        setText((prev) => (prev.trim() ? `${prev.replace(/\s+$/, '')}\n\n${recognized}` : recognized));
+        redact.reset();
+        analyze.clear();
+        setOcrNote(
+          `OCR 初稿已填入（${res.engine} · ${Math.round(res.elapsed_ms)} ms）。OCR 可能出错，请核对文字后再脱敏。`,
+        );
+        toast({
+          variant: 'success',
+          title: '图片识别完成',
+          description: '文字已填入左侧，请人工核对后再脱敏。',
+        });
+      } catch (cause) {
+        toast({
+          variant: 'error',
+          title: '图片识别失败',
+          description: getErrorMessage(cause, '本地 OCR 失败，请重试。'),
+        });
+      } finally {
+        setOcrBusy(false);
+      }
+    },
+    [ready, toast, redact, analyze],
+  );
 
   const handleSelectEntity = (entity: Entity): void => {
     setSelectedKey(entityKey(entity));
@@ -164,6 +215,12 @@ export default function App() {
           onEnableNerChange={setEnableNer}
           backendStatus={backend.status}
           backendError={backend.error}
+          ocrBusy={ocrBusy}
+          ocrNote={ocrNote}
+          onDismissOcrNote={() => setOcrNote(null)}
+          onImagePaste={(dataUrl) => {
+            void handleImagePaste(dataUrl);
+          }}
         />
 
         <ResultPanel
@@ -207,6 +264,16 @@ export default function App() {
           />
         )}
       </InsightDock>
+
+      {ocrBusy ? (
+        <div className="ocr-overlay" role="status" aria-live="polite">
+          <div className="ocr-card">
+            <div className="ocr-ring" aria-hidden="true"><span /></div>
+            <p className="ocr-title">正在识别图片…</p>
+            <p className="ocr-sub">本地 OCR · 图片不会离开这台电脑</p>
+          </div>
+        </div>
+      ) : null}
 
       <SettingsDrawer open={settingsOpen} backendReady={ready} onClose={closeSettings} />
     </div>

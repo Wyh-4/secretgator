@@ -5,6 +5,7 @@ import type {
   ConfigView,
   ConnectionTestResult,
   HealthResponse,
+  OcrResult,
   RedactResponse,
   RuntimeConfig,
   RuntimeInfo,
@@ -176,6 +177,15 @@ export function redactText(text: string, enableNer: boolean, signal?: AbortSigna
   return requestJson<RedactResponse>('/api/redact', {
     method: 'POST',
     body: { text, options: { enable_ner: enableNer } },
+    signal,
+  });
+}
+
+/** §2.5 — 粘贴图片，本地 OCR 出可编辑初稿（离线）。 */
+export function ocrImage(image: string, signal?: AbortSignal): Promise<OcrResult> {
+  return requestJson<OcrResult>('/api/ocr', {
+    method: 'POST',
+    body: { image },
     signal,
   });
 }

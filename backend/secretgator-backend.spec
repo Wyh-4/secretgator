@@ -13,6 +13,8 @@
 
 import os
 
+from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_submodules
+
 BASE = os.path.dirname(os.path.abspath(SPEC))
 ROOT = os.path.dirname(BASE)
 ICON = os.path.join(ROOT, "build", "icon.ico")
@@ -36,6 +38,12 @@ def _tree_datas(source_root, dest_prefix):
 # ---------------------------------------------------------------- 随包数据
 DATA_DIR = os.path.join(BASE, "app", "redactor", "data")
 datas = _tree_datas(DATA_DIR, os.path.join("app", "redactor", "data"))
+
+# OCR 模型与词表随包分发（RapidOCR/PP-OCRv4），运行时不下载
+try:
+    datas += collect_data_files("rapidocr_onnxruntime")
+except Exception:
+    pass
 
 # 其它可能随包分发的静态数据（词表目录已单独收集，这里跳过 data 避免重复）
 _EXTRA_EXTENSIONS = (".json", ".yaml", ".yml", ".txt", ".csv", ".tsv", ".tpl")
@@ -139,17 +147,32 @@ hiddenimports = [
     "secrets",
     "ctypes",
     "ctypes.wintypes",
+    # OCR（RapidOCR + onnxruntime）
+    "rapidocr_onnxruntime",
+    *collect_submodules("rapidocr_onnxruntime"),
+    "onnxruntime",
+    "onnxruntime.capi",
+    "onnxruntime.capi._pybind_state",
 ]
+
+# OCR 依赖（rapidocr 模型 + onnxruntime DLL）必须完整打进单文件
+_extra_datas, _extra_binaries, _extra_hidden = [], [], []
+for _pkg in ("rapidocr_onnxruntime", "onnxruntime"):
+    _d, _b, _h = collect_all(_pkg)
+    _extra_datas += _d
+    _extra_binaries += _b
+    _extra_hidden += _h
+datas += _extra_datas
+binaries = _extra_binaries
+hiddenimports += _extra_hidden
 
 # 明确排除与运行无关的大件，控制体积。
 # 注意：不要排除 asyncio.windows_events 等 Windows 事件循环依赖（uvicorn 需要）。
 excludes = [
     "tkinter",
     "matplotlib",
-    "numpy",
     "pandas",
     "scipy",
-    "PIL",
     "PyQt5",
     "PyQt6",
     "PySide2",
@@ -163,7 +186,7 @@ excludes = [
 a = Analysis(
     [os.path.join(BASE, "app", "main.py")],
     pathex=[BASE],
-    binaries=[],
+    binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],

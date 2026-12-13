@@ -139,3 +139,14 @@ export type AnalyzeEvent =
   | { type: 'error'; code?: string; message: string };
 
 export type DockTab = 'mapping' | 'analyze';
+
+
+/** POST /api/ocr 的返回：本地 OCR 的初稿（可编辑，需人工核对）。 */
+export interface OcrResult {
+  text: string;
+  raw_text: string;
+  lines: string[];
+  lang: string;
+  engine: string;
+  elapsed_ms: number;
+}

@@ -45,6 +45,8 @@ const HEALTH_INTERVAL_MS = 250;
 const DEV_LOAD_MAX_ATTEMPTS = 30;
 const DEV_LOAD_RETRY_MS = 500;
 const LOG_ROTATE_BYTES = 2 * 1024 * 1024;
+const SPLASH_MIN_MS = 1700; // 启动动画至少停留 1.7s，避免一闪而过
+const SPLASH_FADE_MS = 240;
 const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['https:']);
 
 // ---------------------------------------------------------------------------
@@ -542,6 +544,88 @@ function sendMaximizeState(win, isMaximized) {
   win.webContents.send('window:maximized', isMaximized);
 }
 
+
+// ---------------------------------------------------------------------------
+// 启动动画（splash）：深色卡片 + 呼吸光环 + 进度条，至少停留 SPLASH_MIN_MS
+// ---------------------------------------------------------------------------
+
+const SPLASH_HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0d10; color: #e6edf3;
+    font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  .wrap { height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 18px; position: relative;
+    transition: opacity .22s ease; }
+  body.fade-out .wrap { opacity: 0; }
+  .halo { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
+  .halo::before, .halo::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    border: 1px solid rgba(34, 211, 238, .35); animation: breathe 2.2s ease-in-out infinite; }
+  .halo::after { animation-delay: 1.1s; }
+  .core { width: 52px; height: 52px; border-radius: 16px;
+    background: radial-gradient(circle at 30% 25%, #22d3ee, #0e7490 70%);
+    box-shadow: 0 0 32px rgba(34, 211, 238, .45), inset 0 0 12px rgba(255,255,255,.25);
+    display: grid; place-items: center; font-weight: 700; font-size: 20px; color: #041014;
+    animation: corePulse 2.2s ease-in-out infinite; }
+  .name { font-size: 20px; font-weight: 650; letter-spacing: .4px; }
+  .name b { color: #22d3ee; font-weight: 650; }
+  .sub { font-size: 11.5px; color: #8b98a5; letter-spacing: .06em; }
+  .bar { width: 210px; height: 3px; border-radius: 3px; background: #1f2630; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 38%; border-radius: 3px;
+    background: linear-gradient(90deg, #22d3ee, #a78bfa); animation: slide 1.35s ease-in-out infinite; }
+  .hint { position: absolute; bottom: 14px; font-size: 10.5px; color: #5b6673; letter-spacing: .04em; }
+  @keyframes breathe { 0% { transform: scale(.72); opacity: .9; } 70% { transform: scale(1.18); opacity: 0; } 100% { opacity: 0; } }
+  @keyframes corePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  @keyframes slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(285%); } }
+</style></head><body><div class="wrap">
+  <div class="halo"><div class="core">SG</div></div>
+  <div class="name">Secret<b>Gator</b></div>
+  <div class="sub">本地脱敏引擎启动中 · LOCAL ONLY</div>
+  <div class="bar"><i></i></div>
+  <div class="hint">断网可用 · 数据不出本机</div>
+</div></body></html>`;
+
+/** @type {BrowserWindow | null} */
+let splashWindow = null;
+
+function createSplash() {
+  try {
+    splashWindow = new BrowserWindow({
+      width: 460,
+      height: 300,
+      frame: false,
+      resizable: false,
+      movable: true,
+      show: true,
+      center: true,
+      alwaysOnTop: true,
+      skipTaskbar: true,
+      backgroundColor: '#0b0d10',
+      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    });
+    splashWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(SPLASH_HTML));
+    splashWindow.on('closed', () => {
+      splashWindow = null;
+    });
+  } catch (error) {
+    appendBackendLog('main', `启动动画创建失败（忽略）：${error.message}`);
+    splashWindow = null;
+  }
+  return splashWindow;
+}
+
+async function fadeOutSplash() {
+  const splash = splashWindow;
+  if (!splash || splash.isDestroyed()) return;
+  try {
+    await splash.webContents.executeJavaScript("document.body.classList.add('fade-out')");
+  } catch {
+    /* 页面还没加载完就直接关 */
+  }
+  await delay(SPLASH_FADE_MS);
+  if (splashWindow === splash && !splash.isDestroyed()) splash.destroy();
+  splashWindow = null;
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1360,
@@ -650,6 +734,8 @@ async function bootstrap() {
 
   const win = createWindow();
   win.on('page-title-updated', (event) => event.preventDefault());
+  createSplash();
+  const splashStartedAt = Date.now();
 
   try {
     await startBackend();
@@ -667,6 +753,11 @@ async function bootstrap() {
     return;
   }
 
+  // 保证启动动画至少停留 1.7s，再淡出切主窗口
+  const remain = Math.max(0, SPLASH_MIN_MS - (Date.now() - splashStartedAt));
+  if (remain > 0) await delay(remain);
+  await fadeOutSplash();
+
   if (win.isDestroyed()) return;
   win.show();
   win.focus();
@@ -679,6 +770,8 @@ function quitWithError(title, message) {
   } catch {
     /* ignore */
   }
+  if (splashWindow && !splashWindow.isDestroyed()) splashWindow.destroy();
+  splashWindow = null;
   killBackend();
   quitting = true;
   app.exit(1);

@@ -28,3 +28,8 @@ Thumbs.db
 *.err
 .tmp-*
 backend/tmp_*
+
+# OCR runtime temp
+secretgator_ocr.ps1
+secretgator_ocr_*.json
+secretgator_ocr_*.png

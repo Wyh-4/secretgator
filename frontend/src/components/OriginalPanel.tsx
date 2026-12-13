@@ -4,11 +4,21 @@ import {
   FileText,
   Loader2,
   RefreshCw,
+  ScanLine,
   ShieldCheck,
   WifiOff,
+  X,
 } from 'lucide-react';
 import type { BackendStatus } from '../lib/types';
 import { cn, formatNumber } from '../lib/utils';
+
+function readImageFile(file: File, onImage: (dataUrl: string) => void): void {
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (typeof reader.result === 'string') onImage(reader.result);
+  };
+  reader.readAsDataURL(file);
+}
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { Switch } from './ui/switch';
@@ -26,6 +36,10 @@ interface OriginalPanelProps {
   onEnableNerChange: (value: boolean) => void;
   backendStatus: BackendStatus;
   backendError: string | null;
+  ocrBusy: boolean;
+  ocrNote: string | null;
+  onDismissOcrNote: () => void;
+  onImagePaste: (dataUrl: string) => void;
 }
 
 export function OriginalPanel({
@@ -41,6 +55,10 @@ export function OriginalPanel({
   onEnableNerChange,
   backendStatus,
   backendError,
+  ocrBusy,
+  ocrNote,
+  onDismissOcrNote,
+  onImagePaste,
 }: OriginalPanelProps) {
   const ready = backendStatus === 'ready';
   const nearLimit = value.length > maxLength * 0.9;
@@ -63,16 +81,46 @@ export function OriginalPanel({
         </div>
       </header>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden focus-within:shadow-[inset_0_0_0_1px_rgba(34,211,238,0.22),inset_0_0_28px_-14px_rgba(34,211,238,0.5)]">
+      {ocrNote ? (
+        <div className="flex shrink-0 items-center gap-2 border-b border-line bg-accent/10 px-3 py-1.5 text-[11px] text-accent">
+          <ScanLine className="h-3.5 w-3.5 shrink-0" />
+          <span className="flex-1">{ocrNote}</span>
+          <button type="button" onClick={onDismissOcrNote} className="text-muted hover:text-ink" aria-label="关闭提示">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
+
+      <div
+        className="relative min-h-0 flex-1 overflow-hidden focus-within:shadow-[inset_0_0_0_1px_rgba(34,211,238,0.22),inset_0_0_28px_-14px_rgba(34,211,238,0.5)]"
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+        }}
+        onDrop={(event) => {
+          const file = Array.from(event.dataTransfer.files).find((f) => f.type.startsWith('image/'));
+          if (!file) return;
+          event.preventDefault();
+          readImageFile(file, onImagePaste);
+        }}
+      >
         <textarea
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          disabled={!ready}
+          disabled={!ready || ocrBusy}
           maxLength={maxLength}
           spellCheck={false}
           autoComplete="off"
           aria-label="原始文本输入"
-          placeholder={'粘贴日志、报错堆栈或含密钥的代码片段…\n\n脱敏全程离线；只有你主动点击「AI 智能分析」时，脱敏后的安全文本才会发送给你配置的模型。'}
+          onPaste={(event) => {
+            const imageItem = Array.from(event.clipboardData.items).find((item) =>
+              item.type.startsWith('image/'),
+            );
+            if (!imageItem) return;
+            event.preventDefault();
+            const file = imageItem.getAsFile();
+            if (file) readImageFile(file, onImagePaste);
+          }}
+          placeholder={'粘贴日志、报错堆栈或含密钥的代码片段…\n\n也可以直接 Ctrl+V 粘贴截图，或在右侧拖入图片：本地 OCR 会把文字填进来（初稿需人工核对）。'}
           onKeyDown={(event) => {
             if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
               event.preventDefault();

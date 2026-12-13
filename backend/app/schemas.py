@@ -78,3 +78,16 @@ class ConfigTestResponse(BaseModel):
     ok: bool
     message: str
     latency_ms: int = 0
+
+
+class OcrRequest(BaseModel):
+    image: str = ""
+
+
+class OcrResponse(BaseModel):
+    text: str = ""
+    raw_text: str = ""
+    lines: list[str] = Field(default_factory=list)
+    lang: str = ""
+    engine: str = ""
+    elapsed_ms: float = 0.0

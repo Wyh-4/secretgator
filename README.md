@@ -24,6 +24,9 @@ with no network access**, shows you exactly what changed, and only then — if y
 analyze — sends the sanitized text to the model **you** configured with **your own** API key.
 
 - 🔌 **Offline by design** — redaction runs 100% locally; unplug the network and it still works.
+- 📷 **Paste a screenshot** — a built-in OCR engine (PP-OCRv4, bundled models, no download) turns an image
+  into an editable draft, so you can redact a screenshot of a log without retyping it.
+- ✨ **A deliberate 1.7 s startup** — a smooth splash shows while the local engine boots, then hands over to the window.
 - 🧠 **LLM-friendly output** — placeholders keep type and identity (`<IP_ADDRESS_1>` is always the same
   host), so the model still understands the incident.
 - 🔑 **BYOK, no middleman** — you bring the base URL, model and key; nothing is proxied through a server.
@@ -51,6 +54,23 @@ SecretGator is the missing last step before "copy → paste into ChatGPT".
 Real-world check on a 7,036-character resume: **64 redactions in ~10 ms**, zero leftovers for name,
 phone, email, WeChat, QQ, birth date, age, student ID, certificate numbers, school, college, major and
 hometown — while version strings, timestamps, coordinates and order numbers survived.
+
+## Images and OCR (new in 0.2.0)
+
+Paste an image with `Ctrl+V` (or drop it on the left panel) and SecretGator runs **local OCR**:
+
+- engine: RapidOCR / PP-OCRv4, models bundled in the installer, **no network, no model download**
+- preprocessing: dark screenshots are inverted, scaled to 1600 px, grayscaled — this matters a lot for
+  dark-themed terminals and this app's own UI
+- output: an **editable draft** inserted into the left panel, with a clear "verify before redacting" banner
+
+**Honest accuracy:** OCR is never 100%. On clean, white-background text we measured near-perfect results
+(including `数据库` and `版本`), but confusions such as `l` ↔ `I` can still appear. That is exactly why the
+result is an editable draft, not an auto-submit: the human review step is the "100%" part. Every OCR run
+also shows the engine and elapsed time in the banner.
+
+The OCR path never touches the network; the image is processed in memory/on disk locally and deleted
+after recognition.
 
 ## How it works
 
@@ -129,6 +149,7 @@ npm run dist:win        # dist_electron/SecretGator Setup <version>.exe + portab
 |---|---|---|---|
 | GET | `/api/health` | no | liveness for the Electron splash gate (no token) |
 | POST | `/api/redact` | **no** | `{text, options}` → `{redacted_text, entities, spans, stats}` |
+| POST | `/api/ocr` | **no** | `{image: dataURL}` → `{text, lines, engine, elapsed_ms}`（本地 OCR） |
 | POST | `/api/analyze` | yes (your key) | `{redacted_text}` → SSE `start/delta/done/error` |
 | GET/PUT | `/api/config` | no | base URL / model / masked key status |
 | POST | `/api/config/test` | yes | connectivity check with readable Chinese errors |
@@ -165,6 +186,7 @@ to the renderer over IPC, never written to logs.
 - **Windows only** for now (NSIS + portable). macOS needs signing/notarization.
 - **Unsigned build** → SmartScreen prompt on first run.
 - Single text block (≤ 200,000 chars); no batch files, directory scans or DB connections yet.
+- OCR is a local draft: no OCR engine is 100% accurate, so always review the inserted text before redacting.
 
 Planned: custom dictionary / allow-list, batch mode, macOS build, signed releases, more entity types
 (usernames, file paths, internal URLs) and a "paranoid mode" that also masks project/award names.

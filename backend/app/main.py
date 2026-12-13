@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from app import __version__, runtime, settings
+from app import __version__, ocr as ocr_module, runtime, settings
 from app.analyzer import stream_analysis
 from app.redactor.pipeline import MAX_TEXT_LENGTH, RedactOptions, redact
 from app.redactor.regex_layer import find_strong_secrets
@@ -30,6 +30,8 @@ from app.schemas import (
     ConfigTestRequest,
     ConfigTestResponse,
     ConfigUpdate,
+    OcrRequest,
+    OcrResponse,
     ConfigView,
     RedactRequest,
     RedactResponse,
@@ -146,6 +148,18 @@ def create_app(token: str, dev: bool = False) -> FastAPI:
                 yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
         return StreamingResponse(event_stream(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+    @protected.post("/api/ocr", response_model=OcrResponse)
+    def api_ocr(payload: OcrRequest):
+        """本地 OCR（Windows 自带引擎，离线）。返回可编辑初稿，前端要求人工核对。"""
+        if not payload.image or len(payload.image) < 32:
+            raise HTTPException(status_code=400, detail="请粘贴一张图片（PNG / JPEG）。")
+        try:
+            image = ocr_module.decode_image(payload.image)
+            result = ocr_module.ocr_image(image)
+        except ocr_module.OcrError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return OcrResponse(**result)
 
     @protected.get("/api/config", response_model=ConfigView)
     def api_get_config() -> ConfigView:

@@ -4,6 +4,8 @@ uvicorn>=0.32.0
 pydantic>=2.9.0
 openai>=1.55.0
 httpx>=0.27.0
+Pillow>=10.4.0
+rapidocr-onnxruntime>=1.3.0
 
 # dev / packaging only (not runtime deps)
 pytest>=8.3.0

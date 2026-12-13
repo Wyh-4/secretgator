@@ -31,6 +31,20 @@ SecretGator 是一款**本地优先**的桌面端敏感数据脱敏工具。你�
 
 ---
 
+## 0.2.0 新功能：粘贴图片识别（OCR）
+
+在左侧直接 `Ctrl+V` 粘贴截图（或把图片拖进去），SecretGator 会做**本地 OCR**：
+
+- 引擎：RapidOCR / PP-OCRv4，模型随安装包分发，**不联网、不下载模型**
+- 预处理：深色截图自动反色、放大到 1600px、灰度化（对深色终端截图很关键）
+- 结果：作为**可编辑初稿**填入左侧，并显示醒目的"请核对"提示条
+
+**关于准确率的实话**：OCR 不存在 100%。在干净白底文字上我们实测接近全对（`数据库`、`版本` 都能正确识别），
+但仍可能出现 `l`/`I` 这类混淆。所以它只产出"初稿"，由你核对后再生效——**人审这一步才是真正的 100%**。
+提示条里会显示引擎与耗时。
+
+另外：启动时会有约 **1.7 秒**的丝滑加载动画（呼吸光环 + 进度条 + 淡出），不会一闪而过直接进界面。
+
 ## 核心特性
 
 | 特性 | 说明 |
@@ -237,6 +251,7 @@ curl.exe -s -X POST http://127.0.0.1:8765/api/redact ^
 |---|---|---|---|---|---|
 | GET | `/api/health` | 否 | 否 | — | `{status:"ok", version, mode, ner, encryption, max_text_length}` |
 | POST | `/api/redact` | 是 | 否 | `{text, options?:{enable_ner}}` | `{redacted_text, entities[], spans[], stats}`；`text` 1..200000，超长 `413` |
+| POST | `/api/ocr` | 是 | 否 | `{image: dataURL}` | `{text, lines, engine, elapsed_ms}`，本地 OCR 初稿 |
 | POST | `/api/analyze` | 是 | 是 | `{redacted_text, instruction?, api_key?}` | `text/event-stream`，事件 `start/delta/done/error`；含未脱敏密钥 → `400` |
 | GET | `/api/config` | 是 | 否 | — | `{base_url, model, has_api_key, key_hint, key_source, encrypted}`（绝不返回明文 key） |
 | PUT | `/api/config` | 是 | 否 | `{base_url?, model?, api_key?, clear_api_key?}` | 同 `GET /api/config` |
@@ -342,6 +357,7 @@ npx electron-builder --win --publish never
 - **单段文本**：一次只能处理一段（上限 200000 字符），不做批量文件、目录扫描、数据库直连。
 - **无自动更新 / 无代码签名**：首次运行 Windows SmartScreen 可能提示"未知发布者"。
 - **AI 分析依赖用户自备 Key 与外网**：断网时分析功能按设计报错（中文提示），脱敏功能不受影响。
+- **OCR 是初稿**：任何 OCR 引擎都无法保证 100%，识别结果需人工核对后再脱敏。
 - **词表是静态资源**：随包分发，运行时不更新；新增词表需重新打包。
 
 ---
