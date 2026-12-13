@@ -434,6 +434,15 @@ A：本机对 `E:\github.dsh` 这棵目录树下的可执行文件有安全策�
 A：单文件里含 Python 运行时、FastAPI/uvicorn/pydantic/openai 等依赖。安装包中含 Electron
 （Chromium + Node），属于同类桌面应用的正常量级。
 
+**Q：API Key 存在哪里？**
+A：Windows 上用 DPAPI（`CryptProtectData`）加密后存在 `%APPDATA%\SecretGator\config.json`，接口只回传 `key_hint`，不回传明文。没有 DPAPI 的系统上，Key 会以明文保存在本地配置文件中，`GET /api/config` 返回 `encrypted: false`。
+
+**Q：能接 Ollama 或其他 OpenAI 兼容接口吗？**
+A：能。Base URL、Model 和 API Key 都由你自己填，协议为 OpenAI 兼容。Ollama 提供 `/v1` 兼容接口，但本项目没有专门测试，遇到问题欢迎提 issue。
+
+**Q：OCR 能保证 100% 准确吗？**
+A：不能。OCR 结果是可编辑的初稿，脱敏或分享前请人工核对插入的文本。
+
 ---
 
 ## 相关文档
