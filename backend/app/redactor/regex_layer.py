@@ -112,6 +112,8 @@ _BIRTH_DATE_RE = re.compile(
     r"((?:\d{4})\s*[.\-/年]\s*\d{1,2}(?:\s*[.\-/月]\s*\d{1,2}\s*日?)?)"
 )
 _AGE_RE = re.compile(r"(?:年龄|年纪)\s*[:：]?\s*(\d{1,2})\s*岁?")
+# 裸露的"18 岁"：前面不能紧挨数字、小数点或冒号，避免误杀版本号与时间（如 "18:30"）。
+_AGE_UNIT_RE = re.compile(r"(?<![\d.:])(\d{1,2})\s*岁")
 _CERTIFICATE_RE = re.compile(
     r"(?:证书编号|证书号|获奖编号|资格证号)\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-_/]{5,30})"
 )
@@ -223,6 +225,9 @@ def find_all(text: str) -> list[Candidate]:
         add(match, EntityType.BIRTH_DATE, 1)
 
     for match in _AGE_RE.finditer(text):
+        add(match, EntityType.AGE, 1)
+
+    for match in _AGE_UNIT_RE.finditer(text):
         add(match, EntityType.AGE, 1)
 
     for match in _CERTIFICATE_RE.finditer(text):
