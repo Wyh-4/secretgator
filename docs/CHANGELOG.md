@@ -9,6 +9,7 @@
 - **GitHub Pages landing page** at <https://wyh-4.github.io/secretgator/> (served from `docs/`).
 - **Mainland-China mirrors** in both READMEs: jsDelivr for docs, ghproxy for installers.
 - `afterPack` hook so the backend binary is `chmod +x` on Linux/macOS.
+- macOS artifact is **Apple Silicon (arm64)**; Intel Macs are not built yet (the backend binary is arch-specific).
 
 ## v0.2.0 (2026-12-13)
 
