@@ -1,0 +1,57 @@
+name: Bug report
+description: Something is broken (redaction, OCR, UI, installer, ...)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not paste real secrets** — redact them yourself first.
+        If the issue is a security vulnerability, use SECURITY.md instead of a public issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the exact error text / screenshot if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the app
+        2. Paste ...
+        3. Click ...
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in the title bar / release page (e.g. 0.2.0)
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Area
+      options:
+        - Redaction (regex)
+        - Soft privacy (names/orgs/locations)
+        - OCR (image paste)
+        - AI analysis / BYOK
+        - UI / window
+        - Installer / startup
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / sample text (redacted!)
+      render: text
+      description: Backend log is at %APPDATA%\SecretGator\backend.log. Strip tokens and personal data.
