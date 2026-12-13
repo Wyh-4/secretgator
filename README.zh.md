@@ -15,6 +15,12 @@ SecretGator 是一款**本地优先**的桌面端敏感数据脱敏工具。你�
 
 **[⬇ 下载 Windows 安装包](https://github.com/Wyh-4/secretgator/releases/latest)** · 免安装 portable 也在 Release 里 · [English](README.md)
 
+**首次运行步骤（v0.3.0）**
+
+- **macOS（arm64，未签名）：** [SecretGator-0.3.0-arm64.dmg](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-arm64.dmg)；若被 Gatekeeper 拦截，运行 `xattr -cr /Applications/SecretGator.app`。
+- **Linux：** [AppImage](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-x86_64.AppImage) 或 [.deb](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-amd64.deb)；运行 `chmod +x SecretGator-0.3.0-x86_64.AppImage && ./SecretGator-0.3.0-x86_64.AppImage`（或直接安装 `.deb`）。
+- **Windows：** [安装版](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator.Setup.0.3.0.exe) 或 [便携版](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-portable.exe)；若出现 SmartScreen 提示，点击 **更多信息 → 仍要运行**。
+
 ![SecretGator 演示：粘贴日志，敏感信息变成类型化占位符](docs/screenshots/demo.gif)
 
 
