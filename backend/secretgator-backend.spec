@@ -213,11 +213,11 @@ exe = EXE(
     upx_exclude=[],
     runtime_tmpdir=None,
     # Windows 用无控制台窗口；Linux/macOS 保持控制台模式（由 Electron 管道接管 stdio）
-    console=(_sys.platform == "win32" and False) or (_sys.platform != "win32"),
+    console=(_sys.platform != "win32"),
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=ICON if os.path.exists(ICON) else None,
+    icon=(ICON if ICON and os.path.exists(ICON) else None),
 )
