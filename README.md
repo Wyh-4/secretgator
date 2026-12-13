@@ -204,6 +204,25 @@ to the renderer over IPC, never written to logs.
 Planned: custom dictionary / allow-list, batch mode, macOS build, signed releases, more entity types
 (usernames, file paths, internal URLs) and a "paranoid mode" that also masks project/award names.
 
+## Known gaps — help us map unknown secret types
+
+SecretGator currently ships **21 entity types** with validators (see the table above), but real-world logs
+keep producing secret formats nobody has written a rule for yet: proprietary tokens, internal IDs, signed
+URLs, hardware identifiers, tenant secrets, one-off "password is the next field" conventions. We would
+rather collect real shapes than guess regexes blindly — a wrong regex either misses a secret or redacts
+half a log.
+
+**If you have seen such a value (with the real content replaced by a fake one), open an issue with:**
+
+1. the **shape** — e.g. `acme_sk_[A-Za-z0-9]{32}` or `X-Tenant-Secret: <uuid>`
+2. **where** it appears (log line / config key / header / resume field)
+3. a **redacted example** and, if possible, a **negative example** that must *not* be redacted
+4. whether a checksum/prefix can validate it (prefixes like `sk-`, fixed length, base64 padding…)
+
+We will add the rule to `backend/app/redactor/regex_layer.py`, a validator to `validators.py` when
+possible, and a regression case to `backend/tests/`. This is an intentionally open-ended task — see
+[#4](https://github.com/Wyh-4/secretgator/issues/4) for the running list.
+
 ## Contributing
 
 Issues and PRs are welcome — especially **new regression samples** (`backend/samples/`), false-positive
