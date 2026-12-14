@@ -13,6 +13,12 @@
 
 ### ⬇ [Download for Windows](https://github.com/Wyh-4/secretgator/releases/latest) · [Portable build](https://github.com/Wyh-4/secretgator/releases/latest) · [中文说明](README.zh.md)
 
+**First-run steps (v0.3.0)**
+
+- **macOS (arm64, unsigned):** [SecretGator-0.3.0-arm64.dmg](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-arm64.dmg); if blocked by Gatekeeper, run `xattr -cr /Applications/SecretGator.app`.
+- **Linux:** [AppImage](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-x86_64.AppImage) or [.deb](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-amd64.deb); run `chmod +x SecretGator-0.3.0-x86_64.AppImage && ./SecretGator-0.3.0-x86_64.AppImage` (or install the `.deb`).
+- **Windows:** [Setup](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator.Setup.0.3.0.exe) or [portable](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-portable.exe); if SmartScreen appears, choose **More info → Run anyway**.
+
 ![SecretGator in action: paste a log, secrets become typed placeholders](docs/screenshots/demo.gif)
 
 SecretGator is a local-first desktop app for one very common, very risky moment: you want to paste an
