@@ -13,12 +13,6 @@
 
 ### ⬇ [Download for Windows](https://github.com/Wyh-4/secretgator/releases/latest) · [Portable build](https://github.com/Wyh-4/secretgator/releases/latest) · [中文说明](README.zh.md)
 
-**First-run steps (v0.3.0)**
-
-- **macOS (arm64, unsigned):** [SecretGator-0.3.0-arm64.dmg](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-arm64.dmg); if blocked by Gatekeeper, run `xattr -cr /Applications/SecretGator.app`.
-- **Linux:** [AppImage](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-x86_64.AppImage) or [.deb](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-amd64.deb); run `chmod +x SecretGator-0.3.0-x86_64.AppImage && ./SecretGator-0.3.0-x86_64.AppImage` (or install the `.deb`).
-- **Windows:** [Setup](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator.Setup.0.3.0.exe) or [portable](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-portable.exe); if SmartScreen appears, choose **More info → Run anyway**.
-
 ![SecretGator in action: paste a log, secrets become typed placeholders](docs/screenshots/demo.gif)
 
 SecretGator is a local-first desktop app for one very common, very risky moment: you want to paste an
@@ -32,6 +26,8 @@ analyze — sends the sanitized text to the model **you** configured with **your
 - 🔌 **Offline by design** — redaction runs 100% locally; unplug the network and it still works.
 - 📷 **Paste a screenshot** — a built-in OCR engine (PP-OCRv4, bundled models, no download) turns an image
   into an editable draft, so you can redact a screenshot of a log without retyping it.
+- 📄 **Upload a document** — drop in a **PDF, Word (.docx), TXT or Markdown** file; text is extracted locally
+  (scanned PDF pages are OCR'd) and lands in the editor as a reviewable draft.
 - ✨ **A deliberate 1.7 s startup** — a smooth splash shows while the local engine boots, then hands over to the window.
 - 🧠 **LLM-friendly output** — placeholders keep type and identity (`<IP_ADDRESS_1>` is always the same
   host), so the model still understands the incident.
@@ -210,6 +206,100 @@ to the renderer over IPC, never written to logs.
 Planned: custom dictionary / allow-list, batch mode, macOS build, signed releases, more entity types
 (usernames, file paths, internal URLs) and a "paranoid mode" that also masks project/award names.
 
+## FAQ
+
+### 1. How big is the installer, really?
+
+| Build | Download size | Footprint |
+|---|---|---|
+| Windows — `SecretGator.Setup.0.3.0.exe` | **192.15 MB** (201,481,569 bytes) | ≈383 MB after install |
+| Windows — portable | **191.86 MB** (201,180,733 bytes) | runs in place |
+| Linux — `.AppImage` | **278.54 MB** (292,070,680 bytes) | single file, no install |
+| Linux — `.deb` | **246.81 MB** (258,798,962 bytes) | ≈380 MB installed |
+| macOS — `.dmg` (arm64) | **183.81 MB** (192,742,131 bytes) | ≈380 MB in `/Applications` |
+| macOS — `.zip` (arm64) | **179.44 MB** (188,160,033 bytes) | same |
+
+Sizes differ by platform because the Electron runtime differs and AppImage/deb embed it uncompressed.
+The big constant is the backend: a PyInstaller one-file binary of **114.7 MB** that bundles Python,
+onnxruntime and the PP-OCRv4 OCR models — that is the price of offline OCR. Without OCR the installer
+was ≈99 MB.
+
+### 2. Where is my API key stored?
+
+| OS | Path |
+|---|---|
+| Windows | `%APPDATA%\SecretGator\config.json` |
+| macOS | `~/Library/Application Support/SecretGator/config.json` |
+| Linux | `${XDG_CONFIG_HOME:-~/.config}/SecretGator/config.json` |
+
+- On Windows the key goes through **DPAPI** (`CryptProtectData`) and is stored as
+  `api_key_enc: "dpapi:<base64>"`. It is bound to your Windows user profile: another user or another
+  machine cannot decrypt it.
+- Elsewhere (or if DPAPI fails) the key is stored as plaintext `api_key` in the same file, with
+  `encrypted: false`; the UI shows a red warning. The file is written with `0600` permissions where the
+  OS honours it.
+- The renderer never receives the key: `GET /api/config` returns only `has_api_key: true` and
+  `key_hint` (e.g. `sk-…a1b2`). The key is never written to logs.
+- Resolution order: request override → config file → `SECRETGATOR_API_KEY` environment variable.
+- Override the directory with `SECRETGATOR_CONFIG_DIR` (useful for portable installs).
+
+### 3. Can it talk to any OpenAI-compatible endpoint?
+
+Yes. The backend uses the official `openai` SDK with a configurable `base_url`:
+
+- Base URL must start with `http://` or `https://` (a trailing slash is stripped); default
+  `https://api.openai.com/v1`.
+- Works with OpenAI, DeepSeek, Qwen/DashScope compatible mode, Moonshot, vLLM, LM Studio, OneAPI and
+  Ollama (`http://localhost:11434/v1`), as long as the endpoint implements `POST /chat/completions`
+  with streaming.
+- Requests use `stream=true`, `temperature=0.3`, `max_tokens=2048`, 120 s timeout; the UI renders the
+  SSE stream token by token.
+- Not supported: Anthropic-native `/messages`, OpenAI `/responses`-only endpoints, or Azure OpenAI
+  without the deployment-specific URL (`https://<resource>.openai.azure.com/openai/deployments/<model>/`).
+  Put a compatible proxy in front if needed.
+- The analysis call only ever receives the **redacted** text; the server rejects un-redacted secrets with
+  HTTP 400 before contacting the provider.
+
+### 4. How accurate is the OCR?
+
+There is no 100% OCR. What we measured on this machine (i5-12450HX, RapidOCR / PP-OCRv4):
+
+- Clean white background, 28 px text: 7 lines recognised, one character error
+  (`API_KEY` → `APl_KEY`); `数据库`, `版本`, phone, e-mail, connection string, coordinates all correct.
+- Dark-theme screenshot (1360×880, this app's own UI): 62 lines; body text mostly correct, but small or
+  low-contrast strings can slip (`v0.1.0` → `ve.1.0`). That is why dark images are inverted and upscaled
+  to 1600 px before recognition.
+- Speed: first call ≈9.5 s (model init + inference), warm calls ≈5 s on this CPU; image size and CPU
+  matter. The Windows built-in OCR fallback is faster (~1.4 s) but less accurate
+  (`数据库` → `数扌居库`), so RapidOCR is the default.
+- The result is inserted as an **editable draft** with a "verify before redacting" banner. Human review
+  is the part that gets you to "correct", not the engine.
+
+### 5. What happens when DPAPI is not available?
+
+- `dpapi_available()` is false on Linux/macOS, and can be false on Windows if `CryptProtectData` fails
+  (e.g. restricted service accounts).
+- The app does **not** refuse to save: it falls back to plaintext in `config.json` (`api_key`, no
+  `api_key_enc`), keeps working normally, and reports `encrypted: false` / `dpapi_available: false`.
+- The Settings screen then shows: *"当前系统未启用加密存储，API Key 将以明文保存在本机配置文件中。
+  请限制此电脑的访问权限，避免密钥泄露。"* and the status reads **未启用（明文存储）**.
+- Protection then relies on file permissions (`0600`) plus full-disk encryption (BitLocker / FileVault /
+  LUKS). On Windows, editing and re-saving the key re-encrypts it with DPAPI.
+- If a stored `dpapi:…` value cannot be decrypted (config copied to another user/machine), it is treated
+  as "no key" and you are asked to enter it again — no crash, no silent wrong key.
+
+### 6. Which files can I upload?
+
+`PDF`, `Word (.docx)`, `TXT` and `Markdown` — via the **上传文件** button or drag-and-drop.
+
+- Extraction is fully local (`POST /api/extract`); the text lands in the editor as an editable draft.
+- **Scanned PDFs**: pages without a text layer are rendered at 200 DPI and recognised with the local OCR
+  engine — up to **10 pages per file**; the banner reports how many pages went through OCR.
+- Limits: **20 MB** per file, **200,000 characters** extracted; exceeding either gives an explicit error
+  (nothing is silently truncated).
+- Not supported: old `.doc` (re-save as `.docx`), encrypted/password-protected PDFs, other formats
+  (images go through the OCR paste path instead).
+
 ## Known gaps — help us map unknown secret types
 
 SecretGator currently ships **21 entity types** with validators (see the table above), but real-world logs
@@ -228,23 +318,6 @@ half a log.
 We will add the rule to `backend/app/redactor/regex_layer.py`, a validator to `validators.py` when
 possible, and a regression case to `backend/tests/`. This is an intentionally open-ended task — see
 [#4](https://github.com/Wyh-4/secretgator/issues/4) for the running list.
-
-## FAQ
-
-**Does it work offline?**
-Yes. Redaction (regex layer, soft-privacy layer, dictionaries) and local OCR run on your machine with no network calls. The network is only used when you click "AI analysis" with an API key set, and then only the already-redacted text is sent.
-
-**Where is my API key stored?**
-On Windows the key is encrypted with DPAPI (`CryptProtectData`) in `%APPDATA%\SecretGator\config.json`, and the API only returns a `key_hint`. Where DPAPI isn't available, the key is stored in plaintext in the local config file and `GET /api/config` reports `encrypted: false`.
-
-**Can I use Ollama or another OpenAI-compatible endpoint?**
-Yes. You set the Base URL, model and API key yourself, and the analyzer speaks the OpenAI-compatible protocol. Ollama exposes an OpenAI-compatible API under `/v1`, but this project has not tested that setup specifically, so open an issue if it doesn't work.
-
-**Why is the installer about 99 MB?**
-The NSIS installer contains Electron (Chromium + Node) and the Python backend (about 21 MB as a single-file exe). The backend bundles the OCR models and onnxruntime, so the OCR works fully offline.
-
-**Is OCR 100% accurate?**
-No. OCR output is an editable draft. Always review the inserted text before you redact or share it.
 
 ## Contributing
 

@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.4.0 (2026-12-15)
+
+### Added
+- **Document upload / drag-and-drop**: PDF, Word (`.docx`), TXT and Markdown files are parsed **locally**
+  (`POST /api/extract`) and inserted into the editor as an editable draft. `.doc` is rejected with a hint to
+  re-save as `.docx`.
+- **Scanned PDFs**: pages without a text layer are rendered at 200 DPI and run through the local OCR
+  engine (RapidOCR / PP-OCRv4), up to 10 pages per file; the banner reports how many pages used OCR.
+- File size limit 20 MB / 200,000 extracted characters; oversized files get an explicit error (no silent
+  truncation).
+- Unit tests for TXT/MD/DOCX/PDF extraction and the endpoint contract (97 tests total).
+
+### Changed
+- Installer grows: the backend now bundles PyMuPDF, python-docx and lxml on top of onnxruntime + OCR models.
+- Version bumped to 0.4.0.
+
+### Known limitations
+- Old `.doc` (Word 97-2003) is not supported — convert to `.docx`.
+- Encrypted / password-protected PDFs cannot be opened.
+- PDFs with more than 10 scanned (image-only) pages only OCR the first 10; the banner says so.
+
 ## v0.3.0 (in progress)
 
 ### Added

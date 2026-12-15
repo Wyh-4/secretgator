@@ -1,6 +1,6 @@
 {
   "name": "secretgator",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "本地优先的敏感数据脱敏桌面工具：把日志里的密钥/IP/密码在本地换成占位符，再决定要不要交给大模型",
   "author": "Wyh-4",

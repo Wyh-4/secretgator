@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   ClipboardPaste,
   Eraser,
@@ -6,6 +7,7 @@ import {
   RefreshCw,
   ScanLine,
   ShieldCheck,
+  Upload,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -40,6 +42,7 @@ interface OriginalPanelProps {
   ocrNote: string | null;
   onDismissOcrNote: () => void;
   onImagePaste: (dataUrl: string) => void;
+  onFilePicked: (file: File) => void;
 }
 
 export function OriginalPanel({
@@ -59,8 +62,11 @@ export function OriginalPanel({
   ocrNote,
   onDismissOcrNote,
   onImagePaste,
+  onFilePicked,
 }: OriginalPanelProps) {
   const ready = backendStatus === 'ready';
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileAccept = '.pdf,.docx,.txt,.md,.markdown';
   const nearLimit = value.length > maxLength * 0.9;
   const canRedact = ready && !redacting && value.trim().length > 0;
 
@@ -97,10 +103,16 @@ export function OriginalPanel({
           if (event.dataTransfer.types.includes('Files')) event.preventDefault();
         }}
         onDrop={(event) => {
-          const file = Array.from(event.dataTransfer.files).find((f) => f.type.startsWith('image/'));
-          if (!file) return;
+          const files = Array.from(event.dataTransfer.files);
+          if (files.length === 0) return;
           event.preventDefault();
-          readImageFile(file, onImagePaste);
+          const image = files.find((f) => f.type.startsWith('image/'));
+          if (image) {
+            readImageFile(image, onImagePaste);
+            return;
+          }
+          const document = files.find((f) => /\.(pdf|docx|txt|md|markdown)$/i.test(f.name));
+          if (document) onFilePicked(document);
         }}
       >
         <textarea
@@ -120,7 +132,7 @@ export function OriginalPanel({
             const file = imageItem.getAsFile();
             if (file) readImageFile(file, onImagePaste);
           }}
-          placeholder={'粘贴日志、报错堆栈或含密钥的代码片段…\n\n也可以直接 Ctrl+V 粘贴截图，或在右侧拖入图片：本地 OCR 会把文字填进来（初稿需人工核对）。'}
+          placeholder={'粘贴日志、报错堆栈或含密钥的代码片段…\n\n也可以 Ctrl+V 粘贴截图，或上传 / 拖入 PDF、Word(.docx)、TXT、Markdown：本地解析后填入左侧，请核对文字再脱敏。'}
           onKeyDown={(event) => {
             if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
               event.preventDefault();
@@ -148,6 +160,23 @@ export function OriginalPanel({
           <ClipboardPaste className="h-3 w-3" />
           粘贴示例
         </Button>
+        <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={!ready || ocrBusy}>
+          <Upload className="h-3 w-3" />
+          上传文件
+        </Button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={fileAccept}
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) onFilePicked(file);
+          }}
+        />
+
+        <span className="hidden text-[10.5px] text-muted/55 sm:inline">支持 PDF / DOCX / TXT / MD</span>
 
         <span className="mx-0.5 h-4 w-px bg-line" aria-hidden="true" />
 

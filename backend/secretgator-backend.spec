@@ -158,7 +158,7 @@ hiddenimports = [
 
 # OCR 依赖（rapidocr 模型 + onnxruntime DLL）必须完整打进单文件
 _extra_datas, _extra_binaries, _extra_hidden = [], [], []
-for _pkg in ("rapidocr_onnxruntime", "onnxruntime"):
+for _pkg in ("rapidocr_onnxruntime", "onnxruntime", "pymupdf", "docx"):
     _d, _b, _h = collect_all(_pkg)
     _extra_datas += _d
     _extra_binaries += _b

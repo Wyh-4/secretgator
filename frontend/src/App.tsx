@@ -13,7 +13,7 @@ import { useAnalyze } from './lib/useAnalyze';
 import { useBackendHealth } from './lib/useBackendHealth';
 import { useRedact } from './lib/useRedact';
 import { entityKey, getErrorMessage } from './lib/utils';
-import { ocrImage } from './lib/api';
+import { extractFile, ocrImage } from './lib/api';
 
 export default function App() {
   const { toast } = useToast();
@@ -27,6 +27,7 @@ export default function App() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [instruction, setInstruction] = useState('');
   const [ocrBusy, setOcrBusy] = useState(false);
+  const [busyText, setBusyText] = useState('正在处理…');
   const [ocrNote, setOcrNote] = useState<string | null>(null);
 
   const redact = useRedact(text);
@@ -102,6 +103,7 @@ export default function App() {
         return;
       }
       setOcrBusy(true);
+      setBusyText('正在识别图片…');
       setOcrNote(null);
       try {
         const res = await ocrImage(dataUrl);
@@ -130,6 +132,72 @@ export default function App() {
           variant: 'error',
           title: '图片识别失败',
           description: getErrorMessage(cause, '本地 OCR 失败，请重试。'),
+        });
+      } finally {
+        setOcrBusy(false);
+      }
+    },
+    [ready, toast, redact, analyze],
+  );
+
+
+  const handleFilePicked = useCallback(
+    async (file: File): Promise<void> => {
+      if (!ready) {
+        toast({ variant: 'error', title: '本地引擎未就绪', description: '等状态灯变绿后再上传文件。' });
+        return;
+      }
+      if (!/\.(pdf|docx|txt|md|markdown)$/i.test(file.name)) {
+        toast({
+          variant: 'error',
+          title: '不支持的文件类型',
+          description: '支持 PDF、Word (.docx)、TXT、Markdown；旧版 .doc 请先另存为 .docx。',
+        });
+        return;
+      }
+      if (file.size > 20 * 1024 * 1024) {
+        toast({ variant: 'error', title: '文件过大', description: '单文件上限 20 MB，请拆分后再上传。' });
+        return;
+      }
+      setOcrBusy(true);
+      setBusyText('正在解析文档…');
+      setOcrNote(null);
+      try {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+          reader.onerror = () => reject(reader.error ?? new Error('文件读取失败'));
+          reader.readAsDataURL(file);
+        });
+        const res = await extractFile(file.name, dataUrl);
+        const extracted = res.text.trim();
+        if (!extracted) {
+          toast({ variant: 'info', title: '没有提取到文字', description: '这个文件可能是纯图片或受保护的内容。' });
+          return;
+        }
+        setText((prev) => (prev.trim() ? `${prev.replace(/\s+$/, '')}\n\n${extracted}` : extracted));
+        redact.reset();
+        analyze.clear();
+        const detail = [
+          res.pages ? `${res.pages} 页` : '',
+          res.ocr_pages ? `${res.ocr_pages} 页走了 OCR` : '',
+          res.warning,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        setOcrNote(
+          `已从 ${res.filename} 提取 ${res.chars.toLocaleString()} 字${detail ? `（${detail}）` : ''}。请核对文字后再脱敏。`,
+        );
+        toast({
+          variant: 'success',
+          title: '文件解析完成',
+          description: `${res.format} · ${res.chars.toLocaleString()} 字已填入左侧。`,
+        });
+      } catch (cause) {
+        toast({
+          variant: 'error',
+          title: '文件解析失败',
+          description: getErrorMessage(cause, '无法解析该文件，请确认格式后重试。'),
         });
       } finally {
         setOcrBusy(false);
@@ -221,6 +289,9 @@ export default function App() {
           onImagePaste={(dataUrl) => {
             void handleImagePaste(dataUrl);
           }}
+          onFilePicked={(file) => {
+            void handleFilePicked(file);
+          }}
         />
 
         <ResultPanel
@@ -269,8 +340,8 @@ export default function App() {
         <div className="ocr-overlay" role="status" aria-live="polite">
           <div className="ocr-card">
             <div className="ocr-ring" aria-hidden="true"><span /></div>
-            <p className="ocr-title">正在识别图片…</p>
-            <p className="ocr-sub">本地 OCR · 图片不会离开这台电脑</p>
+            <p className="ocr-title">{busyText}</p>
+            <p className="ocr-sub">全部在本机处理 · 文件不会离开这台电脑</p>
           </div>
         </div>
       ) : null}

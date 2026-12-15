@@ -91,3 +91,19 @@ class OcrResponse(BaseModel):
     lang: str = ""
     engine: str = ""
     elapsed_ms: float = 0.0
+
+
+class ExtractRequest(BaseModel):
+    filename: str = ""
+    data: str = ""
+
+
+class ExtractResponse(BaseModel):
+    text: str = ""
+    filename: str = ""
+    format: str = ""
+    pages: int = 0
+    chars: int = 0
+    ocr_pages: int = 0
+    warning: str = ""
+    elapsed_ms: float = 0.0

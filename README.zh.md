@@ -15,12 +15,6 @@ SecretGator 是一款**本地优先**的桌面端敏感数据脱敏工具。你�
 
 **[⬇ 下载 Windows 安装包](https://github.com/Wyh-4/secretgator/releases/latest)** · 免安装 portable 也在 Release 里 · [English](README.md)
 
-**首次运行步骤（v0.3.0）**
-
-- **macOS（arm64，未签名）：** [SecretGator-0.3.0-arm64.dmg](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-arm64.dmg)；若被 Gatekeeper 拦截，运行 `xattr -cr /Applications/SecretGator.app`。
-- **Linux：** [AppImage](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-x86_64.AppImage) 或 [.deb](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-amd64.deb)；运行 `chmod +x SecretGator-0.3.0-x86_64.AppImage && ./SecretGator-0.3.0-x86_64.AppImage`（或直接安装 `.deb`）。
-- **Windows：** [安装版](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator.Setup.0.3.0.exe) 或 [便携版](https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-portable.exe)；若出现 SmartScreen 提示，点击 **更多信息 → 仍要运行**。
-
 ![SecretGator 演示：粘贴日志，敏感信息变成类型化占位符](docs/screenshots/demo.gif)
 
 
@@ -72,6 +66,7 @@ SecretGator 是一款**本地优先**的桌面端敏感数据脱敏工具。你�
 | **零环境门槛** | 交付形态是 Windows 安装包（NSIS）或免安装单文件（portable），双击即用。用户不需要装 Python、Node.js、Docker，也看不到任何黑色控制台窗口。 |
 | **BYOK（Bring Your Own Key）** | 不代管额度、不限制供应商。Base URL / Model / API Key 由用户自己填，兼容任意 OpenAI 兼容接口；密钥用 Windows DPAPI 加密存本地。 |
 | **物理隔离的两阶段** | 脱敏与分析是两个独立接口：`/api/redact` 只收原文、`/api/analyze` 只收脱敏文本。分析按钮在脱敏完成前禁用，服务端还会二次扫描强格式密钥，命中直接 400 拒发。 |
+| **文件上传** | 支持 **PDF / Word (.docx) / TXT / Markdown**：本地提取文字（扫描版 PDF 逐页 OCR），填入左侧核对后再脱敏。 |
 | **可见、可核对** | 每个替换项返回 `entities` / `spans`，前端据此精确高亮；同一实体全文复用同一个编号（`<IP_ADDRESS_1>` 始终指同一台机器），映射表可逐条还原。 |
 | **安全默认** | 后端只监听 `127.0.0.1` 随机端口，一次性 64 位令牌随进程生灭；令牌只经 Electron IPC 交给渲染进程，绝不写入日志或错误弹窗。 |
 
@@ -440,16 +435,81 @@ A：本机对 `E:\github.dsh` 这棵目录树下的可执行文件有安全策�
 A：单文件里含 Python 运行时、FastAPI/uvicorn/pydantic/openai 等依赖。安装包中含 Electron
 （Chromium + Node），属于同类桌面应用的正常量级。
 
-**Q：API Key 存在哪里？**
-A：Windows 上用 DPAPI（`CryptProtectData`）加密后存在 `%APPDATA%\SecretGator\config.json`，接口只回传 `key_hint`，不回传明文。没有 DPAPI 的系统上，Key 会以明文保存在本地配置文件中，`GET /api/config` 返回 `encrypted: false`。
-
-**Q：能接 Ollama 或其他 OpenAI 兼容接口吗？**
-A：能。Base URL、Model 和 API Key 都由你自己填，协议为 OpenAI 兼容。Ollama 提供 `/v1` 兼容接口，但本项目没有专门测试，遇到问题欢迎提 issue。
-
-**Q：OCR 能保证 100% 准确吗？**
-A：不能。OCR 结果是可编辑的初稿，脱敏或分享前请人工核对插入的文本。
-
 ---
+
+### 安装包实际多大？
+
+| 产物 | 下载大小 | 安装后占用 |
+|---|---|---|
+| Windows `SecretGator.Setup.0.3.0.exe` | **192.15 MB**（201,481,569 字节） | ≈383 MB |
+| Windows portable | **191.86 MB**（201,180,733 字节） | 免安装，原地运行 |
+| Linux `.AppImage` | **278.54 MB**（292,070,680 字节） | 单文件，无需安装 |
+| Linux `.deb` | **246.81 MB**（258,798,962 字节） | ≈380 MB |
+| macOS `.dmg`（arm64） | **183.81 MB**（192,742,131 字节） | ≈380 MB |
+| macOS `.zip`（arm64） | **179.44 MB**（188,160,033 字节） | 同上 |
+
+体积大头是后端单文件 **114.7 MB**（Python + onnxruntime + PP-OCRv4 模型）；去掉 OCR 时安装包约 99 MB。
+AppImage/deb 比 Windows 更大，是因为它们把 Electron 运行时以近乎未压缩的方式打进去了。
+
+### 密钥如何存放？
+
+| 系统 | 配置文件 |
+|---|---|
+| Windows | `%APPDATA%\SecretGator\config.json` |
+| macOS | `~/Library/Application Support/SecretGator/config.json` |
+| Linux | `${XDG_CONFIG_HOME:-~/.config}/SecretGator/config.json` |
+
+- Windows 走 **DPAPI**（`CryptProtectData`），存为 `api_key_enc: "dpapi:<base64>"`，绑定当前 Windows
+  用户：换用户或换机器都解不开。
+- 其它平台（或 DPAPI 失败时）退化为明文 `api_key`，同时 `encrypted: false`，界面红字警告；文件尽量以
+  `0600` 权限写入。
+- 渲染进程拿不到明文：`GET /api/config` 只返回 `has_api_key` 和 `key_hint`（如 `sk-…a1b2`），Key 不写日志。
+- 读取优先级：请求临时覆盖 → 配置文件 → `SECRETGATOR_API_KEY` 环境变量；可用 `SECRETGATOR_CONFIG_DIR`
+  改配置目录（portable 场景）。
+
+### 能否对接兼容 OpenAI 的接口？
+
+可以。后端用官方 `openai` SDK，`base_url` 可配置：
+
+- 地址必须以 `http://` 或 `https://` 开头（尾部斜杠会被去掉），默认 `https://api.openai.com/v1`。
+- 支持 OpenAI、DeepSeek、通义千问兼容模式、Moonshot、vLLM、LM Studio、OneAPI、Ollama
+  （`http://localhost:11434/v1`）等，只要实现了 `POST /chat/completions` 流式接口。
+- 请求参数：`stream=true`、`temperature=0.3`、`max_tokens=2048`、超时 120s；界面按 SSE 逐字渲染。
+- 不支持：Anthropic 原生 `/messages`、只有 `/responses` 的接口、以及不带 deployment 路径的 Azure
+  OpenAI（需 `https://<resource>.openai.azure.com/openai/deployments/<model>/`）；必要时前面挂兼容代理。
+- 分析只接收**脱敏后**的文本：服务端发现残留密钥会直接 400，不会把原文发给模型。
+
+### OCR 识别准确率如何？
+
+不存在 100% 的 OCR。本机（i5-12450HX，RapidOCR / PP-OCRv4）实测：
+
+- 纯白底 28px 文字：7 行全部识别，仅 1 个字符错（`API_KEY` → `APl_KEY`）；`数据库`、`版本`、手机号、
+  邮箱、连接串、经纬度均正确。
+- 深色主题截图（1360×880，即本应用界面）：62 行，正文基本正确，但小字/低对比度会出错
+  （`v0.1.0` → `ve.1.0`）；所以深色图会先反色再放大到 1600px。
+- 速度：首次约 9.5s（含模型初始化），热启动约 5s；与 CPU、图片大小有关。Windows 自带 OCR 兜底约 1.4s，
+  但准确率更低（`数据库` → `数扌居库`），所以默认用 RapidOCR。
+- 结果是**可编辑初稿**，并提示"请核对后再脱敏"；真正的"正确"来自人工核对这一步，而不是引擎承诺。
+
+### DPAPI 不可用时表现如何？
+
+- Linux/macOS 上 `dpapi_available()` 为 false；Windows 上若 `CryptProtectData` 失败（如受限服务账户）也为 false。
+- 不会拒绝保存：退化为明文写入 `config.json` 的 `api_key` 字段（无 `api_key_enc`），功能不受影响，
+  接口返回 `encrypted: false` / `dpapi_available: false`。
+- 设置页会显示红字：*"当前系统未启用加密存储，API Key 将以明文保存在本机配置文件中。请限制此电脑的
+  访问权限，避免密钥泄露。"*，状态为 **未启用（明文存储）**。
+- 此时安全边界靠文件权限（`0600`）+ 全盘加密（BitLocker / FileVault / LUKS）。回到 Windows 后重新保存
+  Key 会再次用 DPAPI 加密。
+- 若配置里的 `dpapi:…` 解不开（换了用户/机器），按"没有 Key"处理并提示重新输入，不会崩溃或误用旧 Key。
+
+### 支持上传哪些文件？
+
+`PDF`、`Word (.docx)`、`TXT`、`Markdown`，通过「上传文件」按钮或直接拖入左侧面板。
+
+- 解析完全本地（`POST /api/extract`），文字作为可编辑初稿填入左侧，核对后再生效。
+- **扫描版 PDF**：没有文字层的页面按 200 DPI 渲染后走本地 OCR，**每个文件最多 OCR 10 页**，提示条会说明走了几页。
+- 限制：单文件 **20 MB**、提取文本 **200,000 字符**；超出会明确报错，不会静默截断。
+- 不支持：旧版 `.doc`（请另存为 `.docx`）、加密/带口令的 PDF、其它格式（图片请走粘贴 OCR）。
 
 ## 相关文档
 

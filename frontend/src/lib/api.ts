@@ -5,6 +5,7 @@ import type {
   ConfigView,
   ConnectionTestResult,
   HealthResponse,
+  ExtractResult,
   OcrResult,
   RedactResponse,
   RuntimeConfig,
@@ -177,6 +178,15 @@ export function redactText(text: string, enableNer: boolean, signal?: AbortSigna
   return requestJson<RedactResponse>('/api/redact', {
     method: 'POST',
     body: { text, options: { enable_ner: enableNer } },
+    signal,
+  });
+}
+
+/** §2.6 — 上传文件（PDF / Word / TXT / Markdown），本地提取文字。 */
+export function extractFile(filename: string, data: string, signal?: AbortSignal): Promise<ExtractResult> {
+  return requestJson<ExtractResult>('/api/extract', {
+    method: 'POST',
+    body: { filename, data },
     signal,
   });
 }

@@ -150,3 +150,16 @@ export interface OcrResult {
   engine: string;
   elapsed_ms: number;
 }
+
+
+/** POST /api/extract 的返回：从 PDF / Word / TXT / Markdown 提取的文字。 */
+export interface ExtractResult {
+  text: string;
+  filename: string;
+  format: string;
+  pages: number;
+  chars: number;
+  ocr_pages: number;
+  warning: string;
+  elapsed_ms: number;
+}

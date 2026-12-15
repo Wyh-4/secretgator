@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from app import __version__, ocr as ocr_module, runtime, settings
+from app import __version__, extractor, ocr as ocr_module, runtime, settings
 from app.analyzer import stream_analysis
 from app.redactor.pipeline import MAX_TEXT_LENGTH, RedactOptions, redact
 from app.redactor.regex_layer import find_strong_secrets
@@ -30,6 +30,8 @@ from app.schemas import (
     ConfigTestRequest,
     ConfigTestResponse,
     ConfigUpdate,
+    ExtractRequest,
+    ExtractResponse,
     OcrRequest,
     OcrResponse,
     ConfigView,
@@ -148,6 +150,17 @@ def create_app(token: str, dev: bool = False) -> FastAPI:
                 yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
         return StreamingResponse(event_stream(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+    @protected.post("/api/extract", response_model=ExtractResponse)
+    def api_extract(payload: ExtractRequest):
+        """解析上传文件（PDF / Word .docx / TXT / Markdown），本地提取文字。"""
+        if not payload.filename or not payload.data:
+            raise HTTPException(status_code=400, detail="请上传 PDF、Word (.docx)、TXT 或 Markdown 文件。")
+        try:
+            result = extractor.extract_file(payload.filename, payload.data)
+        except extractor.ExtractError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return ExtractResponse(**result)
 
     @protected.post("/api/ocr", response_model=OcrResponse)
     def api_ocr(payload: OcrRequest):
