@@ -439,17 +439,18 @@ A：单文件里含 Python 运行时、FastAPI/uvicorn/pydantic/openai 等依赖
 
 ### 安装包实际多大？
 
-| 产物 | 下载大小 | 安装后占用 |
-|---|---|---|
-| Windows `SecretGator.Setup.0.3.0.exe` | **192.15 MB**（201,481,569 字节） | ≈383 MB |
-| Windows portable | **191.86 MB**（201,180,733 字节） | 免安装，原地运行 |
-| Linux `.AppImage` | **278.54 MB**（292,070,680 字节） | 单文件，无需安装 |
-| Linux `.deb` | **246.81 MB**（258,798,962 字节） | ≈380 MB |
-| macOS `.dmg`（arm64） | **183.81 MB**（192,742,131 字节） | ≈380 MB |
-| macOS `.zip`（arm64） | **179.44 MB**（188,160,033 字节） | 同上 |
+| 系统 | 架构 | 最低版本 | 文件 | 下载大小 |
+|---|---|---|---|---|
+| Windows 10/11 | x64 | Windows 10 | `SecretGator.Setup.0.4.0.exe` | **256.91 MB**（269,384,452 字节） |
+| Windows 10/11 | x64 | Windows 10 | `SecretGator-0.4.0-portable.exe` | **256.62 MB**（269,083,669 字节） |
+| Linux | x64 | Ubuntu 20.04+ / Debian 11+ | `SecretGator-0.4.0-x86_64.AppImage` | **350.62 MB**（367,656,061 字节） |
+| Linux | x64 | Ubuntu 20.04+ / Debian 11+ | `SecretGator-0.4.0-amd64.deb` | **314.68 MB**（329,966,656 字节） |
+| macOS（Apple Silicon） | arm64 | macOS 11+ | `SecretGator-0.4.0-arm64.dmg` | **253.66 MB**（265,983,169 字节） |
+| macOS（Apple Silicon） | arm64 | macOS 11+ | `SecretGator-0.4.0-arm64.zip` | **249.08 MB**（261,176,478 字节） |
 
-体积大头是后端单文件 **114.7 MB**（Python + onnxruntime + PP-OCRv4 模型）；去掉 OCR 时安装包约 99 MB。
-AppImage/deb 比 Windows 更大，是因为它们把 Electron 运行时以近乎未压缩的方式打进去了。
+Windows 安装后占用 ≈ **450 MB**。体积大头是后端单文件 **180.3 MB**（Python + onnxruntime + PP-OCRv4 模型 +
+PyMuPDF + python-docx + lxml）；没有 OCR/PDF 支持时安装包约 99 MB（v0.1.0），v0.3.0 约 192 MB，文档支持再加约
+65 MB。AppImage/deb 更大是因为 Electron 运行时近乎未压缩地打进去了。
 
 ### 密钥如何存放？
 

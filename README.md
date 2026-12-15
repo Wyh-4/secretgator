@@ -210,19 +210,19 @@ Planned: custom dictionary / allow-list, batch mode, macOS build, signed release
 
 ### 1. How big is the installer, really?
 
-| Build | Download size | Footprint |
-|---|---|---|
-| Windows — `SecretGator.Setup.0.3.0.exe` | **192.15 MB** (201,481,569 bytes) | ≈383 MB after install |
-| Windows — portable | **191.86 MB** (201,180,733 bytes) | runs in place |
-| Linux — `.AppImage` | **278.54 MB** (292,070,680 bytes) | single file, no install |
-| Linux — `.deb` | **246.81 MB** (258,798,962 bytes) | ≈380 MB installed |
-| macOS — `.dmg` (arm64) | **183.81 MB** (192,742,131 bytes) | ≈380 MB in `/Applications` |
-| macOS — `.zip` (arm64) | **179.44 MB** (188,160,033 bytes) | same |
+| System | Architecture | Minimum version | File | Download size |
+|---|---|---|---|---|
+| Windows 10/11 | x64 | Windows 10 | `SecretGator.Setup.0.4.0.exe` | **256.91 MB** (269,384,452 B) |
+| Windows 10/11 | x64 | Windows 10 | `SecretGator-0.4.0-portable.exe` | **256.62 MB** (269,083,669 B) |
+| Linux | x64 | Ubuntu 20.04+ / Debian 11+ | `SecretGator-0.4.0-x86_64.AppImage` | **350.62 MB** (367,656,061 B) |
+| Linux | x64 | Ubuntu 20.04+ / Debian 11+ | `SecretGator-0.4.0-amd64.deb` | **314.68 MB** (329,966,656 B) |
+| macOS (Apple Silicon) | arm64 | macOS 11+ | `SecretGator-0.4.0-arm64.dmg` | **253.66 MB** (265,983,169 B) |
+| macOS (Apple Silicon) | arm64 | macOS 11+ | `SecretGator-0.4.0-arm64.zip` | **249.08 MB** (261,176,478 B) |
 
-Sizes differ by platform because the Electron runtime differs and AppImage/deb embed it uncompressed.
-The big constant is the backend: a PyInstaller one-file binary of **114.7 MB** that bundles Python,
-onnxruntime and the PP-OCRv4 OCR models — that is the price of offline OCR. Without OCR the installer
-was ≈99 MB.
+Installed footprint on Windows ≈ **450 MB**. The big constant is the backend: a PyInstaller one-file
+binary of **180.3 MB** that bundles Python, onnxruntime, the PP-OCRv4 OCR models, PyMuPDF, python-docx and
+lxml. Without OCR/PDF support the installer was ≈99 MB (v0.1.0); v0.3.0 was ≈192 MB; document support
+adds ≈65 MB. AppImage/deb are larger because they embed the Electron runtime with little compression.
 
 ### 2. Where is my API key stored?
 
