@@ -93,7 +93,7 @@ _ID_15_RE = re.compile(
     r"(?<![0-9])([1-9]\d{5}\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3})(?![0-9])"
 )
 
-_BANK_CARD_RE = re.compile(r"(?<![0-9])(\d(?:[ -]?\d){14,18})(?![0-9])")
+_BANK_CARD_RUN_RE = re.compile(r"(?<![0-9])([0-9]+(?:[ -][0-9]+)*)(?![0-9])")
 
 _PHONE_RE = re.compile(r"(?<![0-9])(?:\+?86[-\s]?)?(1[3-9]\d[-\s]?\d{4}[-\s]?\d{4})(?![0-9])")
 
@@ -136,6 +136,44 @@ _VERSION_CONTEXT_RE = re.compile(
 )
 
 _EMAIL_LIKE_RE = re.compile(r"^[^@\s]+@[^@\s]+$")
+
+
+def _find_bank_cards(text: str) -> list[Candidate]:
+    """在 digit-run 内找最长且 Luhn 合法的银行卡窗口。
+
+    贪婪正则会把 "1000000000000008 0" 或 "1 1000000000000008" 这类
+    "卡号 + 相邻杂散数字（用空格/连字符分隔）" 当成一个更大的数字串，
+    整段 Luhn 校验失败后合法卡号就漏脱敏。这里把 run 按分隔符切成数字组，
+    在组边界上滑窗找 16-19 位且 Luhn 合法的窗口，绝不在连续数字串内部
+    切子串，避免把更长编号误判成银行卡。
+    """
+    hits: list[Candidate] = []
+    for match in _BANK_CARD_RUN_RE.finditer(text):
+        run_start = match.start(1)
+        raw = match.group(1)
+        groups = [(m.start(), m.end()) for m in re.finditer(r"[0-9]+", raw)]
+        n = len(groups)
+        for length in range(n, 0, -1):
+            found = False
+            for i in range(n - length + 1):
+                j = i + length - 1
+                digits = "".join(raw[groups[k][0] : groups[k][1]] for k in range(i, j + 1))
+                if 16 <= len(digits) <= 19 and luhn_valid(digits) and not is_valid_id_card(digits):
+                    start = run_start + groups[i][0]
+                    end = run_start + groups[j][1]
+                    hits.append(
+                        Candidate(
+                            start=start,
+                            end=end,
+                            entity_type=EntityType.BANK_CARD,
+                            text=text[start:end],
+                        )
+                    )
+                    found = True
+                    break
+            if found:
+                break
+    return hits
 
 
 # ------------------------------------------------------------------ 主入口
@@ -199,10 +237,7 @@ def find_all(text: str) -> list[Candidate]:
         if is_valid_id_card(match.group(1)):
             add(match, EntityType.ID_CARD, 1)
 
-    for match in _BANK_CARD_RE.finditer(text):
-        digits = re.sub(r"[ -]", "", match.group(1))
-        if 16 <= len(digits) <= 19 and luhn_valid(digits) and not is_valid_id_card(digits):
-            add(match, EntityType.BANK_CARD, 1)
+    hits.extend(_find_bank_cards(text))
 
     for match in _PHONE_RE.finditer(text):
         if is_valid_cn_mobile(normalize_phone(match.group(1))):

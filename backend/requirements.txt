@@ -11,4 +11,5 @@ python-docx>=1.1.0
 
 # dev / packaging only (not runtime deps)
 pytest>=8.3.0
+hypothesis>=6.100.0
 pyinstaller>=6.10.0

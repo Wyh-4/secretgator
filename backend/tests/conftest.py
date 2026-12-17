@@ -13,8 +13,14 @@ if str(BACKEND_DIR) not in sys.path:
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from hypothesis import settings as hypothesis_settings  # noqa: E402
+
 from app import settings  # noqa: E402
 from app.main import create_app  # noqa: E402
+
+# Property-based 测试的 profile，必须在 pytest_configure 前注册（conftest 是标准位置）。
+hypothesis_settings.register_profile("secretgator", deadline=None, max_examples=100)
+hypothesis_settings.register_profile("burnin", deadline=None, max_examples=500)
 
 TEST_TOKEN = "test-token"
 

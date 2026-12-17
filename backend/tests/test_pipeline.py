@@ -68,6 +68,18 @@ def test_same_original_reuses_placeholder_case_insensitive() -> None:
     assert emails[0]["occurrences"] == 2
 
 
+def test_bank_card_not_lost_adjacent_to_stray_digits() -> None:
+    """卡号前后被空格分隔的杂散数字，不应让整段 Luhn 校验失败而漏脱敏。
+
+    回归：property-based fuzz（test_properties.py::test_no_leak_bank_card）发现的
+    真实漏报——贪婪正则会吞掉 "卡号 0" 或 "1 卡号" 里的相邻数字。
+    """
+    for text in ("卡号 4111111111111111 0", "1 4111111111111111"):
+        result = redact(text)
+        assert "4111111111111111" not in result.redacted_text, f"{text!r} 卡号残留"
+        assert "<BANK_CARD_1>" in result.redacted_text
+
+
 def test_spans_rebuild_redacted_text() -> None:
     result = redact(SAMPLE_LOG)
     rebuilt: list[str] = []
