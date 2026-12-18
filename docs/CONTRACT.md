@@ -132,7 +132,7 @@ data: {"type":"error","code":"AUTH_FAILED","message":"API Key 无效或已过期
 
 | 类型 | 说明 |
 |---|---|
-| `API_KEY` | OpenAI `sk-*`、`sk-ant-*`、AWS `AKIA*`、GitHub `ghp_/gho_/ghu_/ghs_/ghr_/github_pat_*`、Slack `xox[baprs]-*`、Google `AIza*`、Stripe `sk_live_*`、通用 `api_key=xxx` 赋值形态 |
+| `API_KEY` | OpenAI `sk-*`、`sk-ant-*`、AWS `AKIA*`、GitHub `ghp_/gho_/ghu_/ghs_/ghr_/github_pat_*`、Slack `xox[baprs]-*`、Google `AIza*`、Stripe `sk_live_*`、SendGrid `SG.*`、通用 `api_key=xxx` 赋值形态 |
 | `PRIVATE_KEY` | `-----BEGIN ... PRIVATE KEY-----` 到 `END` 的整块 PEM |
 | `JWT` | 三段 base64url（`eyJ...`） |
 | `IP_ADDRESS` | IPv4（校验 0-255，排除版本号上下文）；IPv6 需 8 段或含 `::` 且 ≥3 段 |
