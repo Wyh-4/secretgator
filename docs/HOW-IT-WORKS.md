@@ -36,7 +36,7 @@ and only to the endpoint **you** configured.
 Order matters. Dangerous, fixed-format secrets are matched and replaced **before** any soft-privacy
 scanning, so an API key never reaches the code that looks at names and places.
 
-Covered: OpenAI/AWS/GitHub/Slack/Google/Stripe keys and generic `api_key=` assignments, PEM private
+Covered: OpenAI/AWS/GitHub/Slack/Google/Stripe/SendGrid keys and generic `api_key=` assignments, PEM private
 keys, JWTs, connection strings with credentials (`scheme://user:pass@host/db`, `password=…`, `密码：…`),
 IPv4/IPv6, MAC addresses, e-mails, Chinese mobile numbers, 18/15-digit ID cards, Luhn bank cards,
 internal hostnames (`*.internal`, `*.corp`, …), WeChat/QQ IDs, birth dates, ages, certificate/student

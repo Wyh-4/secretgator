@@ -60,7 +60,7 @@ If `github.com` is blocked or slow:
 
 | Group | Types |
 |---|---|
-| Credentials | `API_KEY` (OpenAI/AWS/GitHub/Slack/Google/Stripe/generic assignments), `PRIVATE_KEY` (PEM), `JWT`, `CONNECTION_STRING` (mysql/postgres/mongo/redis/jdbc/password=/密码：), `INTERNAL_HOST` (`*.internal`, `*.corp`, …) |
+| Credentials | `API_KEY` (OpenAI/AWS/GitHub/Slack/Google/Stripe/SendGrid/generic assignments), `PRIVATE_KEY` (PEM), `JWT`, `CONNECTION_STRING` (mysql/postgres/mongo/redis/jdbc/password=/密码：), `INTERNAL_HOST` (`*.internal`, `*.corp`, …) |
 | Network & devices | `IP_ADDRESS` (IPv4 + IPv6), `MAC_ADDRESS` |
 | Personal | `EMAIL`, `PHONE_NUMBER`, `ID_CARD` (checksum-validated), `BANK_CARD` (Luhn), `WECHAT`, `QQ`, `BIRTH_DATE`, `AGE` |
 | Soft privacy (dictionary + cue rules) | `PERSON` (Chinese surnames, resume-style names, `WANG Yuhan`), `ORGANIZATION` (`…有限公司`, `…大学`, `院系：`), `LOCATION` (`地址：`, gazetteer), `MAJOR`, `CERTIFICATE`, `STUDENT_ID` |

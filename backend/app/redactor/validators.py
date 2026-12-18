@@ -153,6 +153,15 @@ def looks_like_api_key(value: str) -> bool:
     return value.startswith(_API_KEY_PREFIXES)
 
 
+# SendGrid API key: "SG." + 22 base64url chars + "." + 43 base64url chars.
+_SENDGRID_KEY_RE = re.compile(r"^SG\.[A-Za-z0-9_\-]{22}\.[A-Za-z0-9_\-]{43}$")
+
+
+def is_valid_sendgrid_key(value: str) -> bool:
+    """Exact SendGrid shape only; near-miss lengths are left alone."""
+    return bool(_SENDGRID_KEY_RE.match(value))
+
+
 def looks_like_jwt(value: str) -> bool:
     parts = value.split(".")
     return (
