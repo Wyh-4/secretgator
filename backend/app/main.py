@@ -13,7 +13,9 @@ import argparse
 import json
 import os
 import secrets
+import socket
 import sys
+import threading
 from collections.abc import AsyncIterator
 
 import uvicorn
@@ -22,7 +24,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from app import __version__, extractor, ocr as ocr_module, runtime, settings
-from app.analyzer import stream_analysis
+from app.analyzer import classify_error, stream_analysis
+from app.gateway import GATEWAY_PORT_DEFAULT, create_gateway_app
 from app.redactor.pipeline import MAX_TEXT_LENGTH, RedactOptions, redact
 from app.redactor.regex_layer import find_strong_secrets
 from app.schemas import (
@@ -220,6 +223,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--port", type=int, default=0, help="0 表示由系统分配空闲端口")
     parser.add_argument("--dev", action="store_true", help="开发模式：固定 8765 端口与 dev-local-token")
     parser.add_argument("--config-dir", default=None, help="配置目录（由 Electron 传入 userData）")
+    parser.add_argument(
+        "--gateway-port",
+        type=int,
+        default=GATEWAY_PORT_DEFAULT,
+        help="网关中间件固定端口（0 表示关闭，默认 8766）",
+    )
     return parser.parse_args(argv)
 
 
@@ -255,8 +264,59 @@ def main(argv: list[str] | None = None) -> int:
         timeout_keep_alive=75,
     )
     server = uvicorn.Server(config)
+
+    # 网关中间件：固定端口 + 免 token（仅回环），在独立 daemon 线程里跑，
+    # 避免与主服务抢事件循环/信号处理器。端口被占用则跳过，不影响主应用。
+    if args.gateway_port and args.gateway_port > 0:
+        gateway_sock = _bind_fixed_port(args.host, args.gateway_port)
+        if gateway_sock is not None:
+            _start_gateway_server(gateway_sock, args.host, args.gateway_port)
+            print(f"[gateway] 中间件已启动：http://{args.host}:{args.gateway_port}/v1（免 token，仅回环）", flush=True)
+        else:
+            print(f"[gateway] 警告：端口 {args.gateway_port} 被占用，中间件未启动。", flush=True)
+
     server.run(sockets=[sock])
     return 0
+
+
+def _bind_fixed_port(host: str, port: int) -> socket.socket | None:
+    """绑定固定端口；被占用返回 None（不退回随机端口，保证客户端可写死地址）。"""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if os.name == "nt":
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    else:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        sock.bind((host, port))
+    except OSError:
+        sock.close()
+        return None
+    sock.listen(128)
+    return sock
+
+
+def _start_gateway_server(sock: socket.socket, host: str, port: int) -> None:
+    """在 daemon 线程里跑网关服务（固定端口，免 token）。"""
+    app = create_gateway_app()
+    config = uvicorn.Config(
+        app,
+        host=host,
+        port=port,
+        log_level="info",
+        access_log=False,  # 不记录请求行，避免把用户文本写进日志
+        log_config=None,
+        timeout_keep_alive=75,
+    )
+    server = uvicorn.Server(config)
+
+    def _run() -> None:
+        try:
+            server.run(sockets=[sock])
+        except Exception as exc:  # noqa: BLE001
+            print(f"[gateway] 中间件异常退出：{exc}", flush=True)
+
+    thread = threading.Thread(target=_run, name="secretgator-gateway", daemon=True)
+    thread.start()
 
 
 if __name__ == "__main__":

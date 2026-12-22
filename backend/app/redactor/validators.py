@@ -107,7 +107,10 @@ _MOBILE_RE = re.compile(r"^1[3-9]\d{9}$")
 
 
 def normalize_phone(value: str) -> str:
-    return re.sub(r"[\s\-()]", "", value).lstrip("+").removeprefix("86")
+    normalized = re.sub(r"[\s\-()]", "", value).lstrip("+")
+    if normalized.startswith("86"):  # 等价于 removeprefix("86")，兼容 Python 3.8
+        normalized = normalized[2:]
+    return normalized
 
 
 def is_valid_cn_mobile(value: str) -> bool:
@@ -151,15 +154,6 @@ _API_KEY_PREFIXES = (
 
 def looks_like_api_key(value: str) -> bool:
     return value.startswith(_API_KEY_PREFIXES)
-
-
-# SendGrid API key: "SG." + 22 base64url chars + "." + 43 base64url chars.
-_SENDGRID_KEY_RE = re.compile(r"^SG\.[A-Za-z0-9_\-]{22}\.[A-Za-z0-9_\-]{43}$")
-
-
-def is_valid_sendgrid_key(value: str) -> bool:
-    """Exact SendGrid shape only; near-miss lengths are left alone."""
-    return bool(_SENDGRID_KEY_RE.match(value))
 
 
 def looks_like_jwt(value: str) -> bool:

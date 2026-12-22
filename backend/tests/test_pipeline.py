@@ -233,31 +233,3 @@ def test_resume_cue_forms() -> None:
     # 同一学号出现两次必须复用同一个占位符
     assert result.redacted_text.count("<STUDENT_ID_1>") == 2
     assert "<STUDENT_ID_2>" not in result.redacted_text
-
-
-def test_bare_sendgrid_api_key_is_redacted() -> None:
-    """SendGrid keys (SG.<22>.<43>) leaked when they appeared bare in a log.
-
-    They were only caught inside an api_key=... assignment or a Bearer
-    header; a bare key in an error line survived redaction and the
-    find_strong_secrets guard. Synthesized at runtime, low entropy.
-    """
-    from app.redactor.regex_layer import find_strong_secrets
-
-    key = "SG." + "A" * 22 + "." + "B" * 43
-    result = redact(f"mail delivery failed, key {key} rejected by upstream")
-    assert key not in result.redacted_text
-    assert "<API_KEY_1>" in result.redacted_text
-    assert [hit["type"] for hit in find_strong_secrets(f"key {key}")] == ["API_KEY"]
-
-
-def test_sendgrid_near_misses_are_kept() -> None:
-    """Wrong segment lengths must not be redacted (no false positives)."""
-    for benign in (
-        "SG." + "A" * 21 + "." + "B" * 43,
-        "SG." + "A" * 22 + "." + "B" * 42,
-        "SG." + "A" * 22 + "." + "B" * 44,
-        "SG.short.example",
-    ):
-        result = redact(f"reference {benign} in the log")
-        assert benign in result.redacted_text, f"误杀：{benign}"

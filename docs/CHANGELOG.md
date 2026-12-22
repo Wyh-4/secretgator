@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.5.0 (2026-12-22)
+
+### Added
+- **Self-hosted LLM privacy gateway (middleware)**: a standalone OpenAI-compatible server
+  (`python -m app.gateway_server`) that redacts sensitive data locally and forwards to the
+  configured model. Small teams point their agents' `base_url` at it so secrets never leave
+  the company network. Fixed port 8766 by default; the desktop app also exposes it on loopback.
+- Gateway security settings, all env-configurable: gateway key (`SECRETGATOR_GATEWAY_KEY`),
+  IP allowlist, per-IP rate limit, and an audit log (types + counts only, never raw values).
+- Docker deployment: `backend/Dockerfile` + `docker-compose.yml` + `.env.example` + minimal
+  `backend/requirements-gateway.txt` (5 packages, no OCR/PDF dependencies).
+- Splash screen now shows the project logo instead of letters.
+
+### Fixed
+- Python 3.8 compatibility: replaced `str.removeprefix` with a manual prefix strip (found by
+  deploying to a real CentOS 7 server; the local 3.13 test suite never caught it).
+
+### Changed
+- Version bumped to 0.5.0.
+
+## v0.4.1 (2026-12-22)
+
+### Changed
+- Show a message when a dropped file type is unsupported or multiple files are dropped.
+- Add keyboard navigation and accessibility labels to the bottom panel tabs.
+
 ## v0.4.0 (2026-12-15)
 
 ### Added

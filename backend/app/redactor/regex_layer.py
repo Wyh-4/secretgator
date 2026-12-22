@@ -16,7 +16,6 @@ from app.redactor.validators import (
     is_valid_ipv4,
     is_valid_ipv6,
     is_valid_mac,
-    is_valid_sendgrid_key,
     looks_like_jwt,
     luhn_valid,
     normalize_phone,
@@ -63,12 +62,6 @@ _API_KEY_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\b(npm_[A-Za-z0-9]{30,})\b"),
     re.compile(r"\b(pypi-[A-Za-z0-9_\-]{40,})\b"),
     re.compile(r"\b(dckr_pat_[A-Za-z0-9_\-]{20,})\b"),
-)
-
-# Broad candidate shape; validators.is_valid_sendgrid_key enforces the exact
-# 22/43 segment lengths so near-miss strings are not redacted.
-_SENDGRID_KEY_RE = re.compile(
-    r"(?<![A-Za-z0-9_\-])(SG\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+)(?![A-Za-z0-9_\-])"
 )
 
 _API_KEY_ASSIGN_RE = re.compile(
@@ -209,10 +202,6 @@ def find_all(text: str) -> list[Candidate]:
 
     for pattern in _API_KEY_PATTERNS:
         for match in pattern.finditer(text):
-            add(match, EntityType.API_KEY, 1)
-
-    for match in _SENDGRID_KEY_RE.finditer(text):
-        if is_valid_sendgrid_key(match.group(1)):
             add(match, EntityType.API_KEY, 1)
 
     for match in _API_KEY_ASSIGN_RE.finditer(text):

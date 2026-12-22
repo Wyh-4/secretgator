@@ -34,6 +34,22 @@ analyze — sends the sanitized text to the model **you** configured with **your
 - 🔑 **BYOK, no middleman** — you bring the base URL, model and key; nothing is proxied through a server.
 - 🖥️ **Zero setup** — a signed-out-of-the-box Windows installer; no Python/Node/Docker on the user side.
 
+## Self-hosted gateway (server middleware)
+
+For small teams, SecretGator also runs as a **standalone gateway server** — no desktop app needed:
+
+- Any OpenAI-compatible client points `base_url` at `http://<your-server>:8766/v1`.
+- Requests are **redacted locally on your server** before being forwarded to the model provider,
+  so secrets never leave the company network.
+- Gateway key, IP allowlist, rate limiting and an audit log (types + counts, no raw values)
+  are all one `.env` file away.
+
+```bash
+cp .env.example .env && docker compose up -d --build
+```
+
+See [docs/GATEWAY.md](docs/GATEWAY.md) for deployment, wiring and the egress-whitelist hardening guide.
+
 ## Why it exists
 
 Sending a stack trace to GPT/Claude is normal engineering life. Sending the stack trace **with
@@ -60,7 +76,7 @@ If `github.com` is blocked or slow:
 
 | Group | Types |
 |---|---|
-| Credentials | `API_KEY` (OpenAI/AWS/GitHub/Slack/Google/Stripe/SendGrid/generic assignments), `PRIVATE_KEY` (PEM), `JWT`, `CONNECTION_STRING` (mysql/postgres/mongo/redis/jdbc/password=/密码：), `INTERNAL_HOST` (`*.internal`, `*.corp`, …) |
+| Credentials | `API_KEY` (OpenAI/AWS/GitHub/Slack/Google/Stripe/generic assignments), `PRIVATE_KEY` (PEM), `JWT`, `CONNECTION_STRING` (mysql/postgres/mongo/redis/jdbc/password=/密码：), `INTERNAL_HOST` (`*.internal`, `*.corp`, …) |
 | Network & devices | `IP_ADDRESS` (IPv4 + IPv6), `MAC_ADDRESS` |
 | Personal | `EMAIL`, `PHONE_NUMBER`, `ID_CARD` (checksum-validated), `BANK_CARD` (Luhn), `WECHAT`, `QQ`, `BIRTH_DATE`, `AGE` |
 | Soft privacy (dictionary + cue rules) | `PERSON` (Chinese surnames, resume-style names, `WANG Yuhan`), `ORGANIZATION` (`…有限公司`, `…大学`, `院系：`), `LOCATION` (`地址：`, gazetteer), `MAJOR`, `CERTIFICATE`, `STUDENT_ID` |

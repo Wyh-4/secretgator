@@ -1,0 +1,9 @@
+services:
+  secretgator-gateway:
+    build: ./backend
+    container_name: secretgator-gateway
+    ports:
+      - "8766:8766"
+    env_file:
+      - .env
+    restart: unless-stopped

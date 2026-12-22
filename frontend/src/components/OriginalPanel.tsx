@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   ClipboardPaste,
   Eraser,
@@ -66,6 +66,7 @@ export function OriginalPanel({
 }: OriginalPanelProps) {
   const ready = backendStatus === 'ready';
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [dropMessage, setDropMessage] = useState<string | null>(null);
   const fileAccept = '.pdf,.docx,.txt,.md,.markdown';
   const nearLimit = value.length > maxLength * 0.9;
   const canRedact = ready && !redacting && value.trim().length > 0;
@@ -97,6 +98,15 @@ export function OriginalPanel({
         </div>
       ) : null}
 
+      {dropMessage ? (
+        <div role="alert" className="flex shrink-0 items-center gap-2 border-b border-danger/25 bg-danger/[0.07] px-3 py-1.5 text-[11px] text-danger">
+          <span className="flex-1">{dropMessage}</span>
+          <button type="button" onClick={() => setDropMessage(null)} className="text-muted hover:text-ink" aria-label="关闭提示">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
+
       <div
         className="relative min-h-0 flex-1 overflow-hidden focus-within:shadow-[inset_0_0_0_1px_rgba(34,211,238,0.22),inset_0_0_28px_-14px_rgba(34,211,238,0.5)]"
         onDragOver={(event) => {
@@ -106,18 +116,29 @@ export function OriginalPanel({
           const files = Array.from(event.dataTransfer.files);
           if (files.length === 0) return;
           event.preventDefault();
-          const image = files.find((f) => f.type.startsWith('image/'));
-          if (image) {
-            readImageFile(image, onImagePaste);
+          if (!ready || ocrBusy) return;
+          if (files.length > 1) {
+            setDropMessage('请一次拖入一个文件。');
             return;
           }
-          const document = files.find((f) => /\.(pdf|docx|txt|md|markdown)$/i.test(f.name));
-          if (document) onFilePicked(document);
+          const file = files[0];
+          if (file.type.startsWith('image/')) {
+            setDropMessage(null);
+            readImageFile(file, onImagePaste);
+          } else if (/\.(pdf|docx|txt|md|markdown)$/i.test(file.name)) {
+            setDropMessage(null);
+            onFilePicked(file);
+          } else {
+            setDropMessage('不支持这个文件类型。请拖入图片、PDF、DOCX、TXT 或 Markdown 文件。');
+          }
         }}
       >
         <textarea
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            setDropMessage(null);
+            onChange(event.target.value);
+          }}
           disabled={!ready || ocrBusy}
           maxLength={maxLength}
           spellCheck={false}
@@ -172,7 +193,10 @@ export function OriginalPanel({
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = '';
-            if (file) onFilePicked(file);
+            if (file) {
+              setDropMessage(null);
+              onFilePicked(file);
+            }
           }}
         />
 

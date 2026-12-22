@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useId, useRef } from 'react';
+import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { ChevronDown, Sparkles, Table2 } from 'lucide-react';
 import type { AnalyzeStatus, DockTab } from '../lib/types';
 import { cn } from '../lib/utils';
@@ -30,25 +31,57 @@ export function InsightDock({
   onClose,
   children,
 }: InsightDockProps) {
+  const id = useId();
+  const mappingTab = useRef<HTMLButtonElement>(null);
+  const analyzeTab = useRef<HTMLButtonElement>(null);
   if (!open) return null;
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    let next: DockTab;
+    switch (event.key) {
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        next = tab === 'mapping' ? 'analyze' : 'mapping';
+        break;
+      case 'Home':
+        next = 'mapping';
+        break;
+      case 'End':
+        next = 'analyze';
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    onTabChange(next);
+    (next === 'mapping' ? mappingTab : analyzeTab).current?.focus();
+  };
 
   return (
     <section className="relative z-20 flex shrink-0 flex-col border-t border-line bg-panel/95">
       <div className="flex h-9 shrink-0 items-center gap-1 px-2">
-        <DockTabButton
-          active={tab === 'mapping'}
-          onClick={() => onTabChange('mapping')}
-          icon={<Table2 className="h-3 w-3" />}
-          label="映射表"
-          badge={mappingCount > 0 ? mappingCount : null}
-        />
-        <DockTabButton
-          active={tab === 'analyze'}
-          onClick={() => onTabChange('analyze')}
-          icon={<Sparkles className="h-3 w-3" />}
-          label="AI 分析"
-          dot={STATUS_DOT[analyzeStatus]}
-        />
+        <div role="tablist" aria-label="底部面板" onKeyDown={handleTabKeyDown} className="flex items-center gap-1">
+          <DockTabButton
+            buttonRef={mappingTab}
+            id={`${id}-mapping`}
+            panelId={`${id}-panel`}
+            active={tab === 'mapping'}
+            onClick={() => onTabChange('mapping')}
+            icon={<Table2 className="h-3 w-3" />}
+            label="映射表"
+            badge={mappingCount > 0 ? mappingCount : null}
+          />
+          <DockTabButton
+            buttonRef={analyzeTab}
+            id={`${id}-analyze`}
+            panelId={`${id}-panel`}
+            active={tab === 'analyze'}
+            onClick={() => onTabChange('analyze')}
+            icon={<Sparkles className="h-3 w-3" />}
+            label="AI 分析"
+            dot={STATUS_DOT[analyzeStatus]}
+          />
+        </div>
 
         <span className="ml-auto hidden font-mono text-[9px] tracking-wide text-muted/40 sm:inline">
           {tab === 'mapping' ? 'PLACEHOLDER MAP · LOCAL ONLY' : 'SSE STREAM · VIA YOUR MODEL'}
@@ -65,7 +98,13 @@ export function InsightDock({
         </button>
       </div>
 
-      <div className="h-[clamp(196px,30vh,320px)] min-h-0 overflow-hidden border-t border-line/60 bg-panel">
+      <div
+        id={`${id}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${id}-${tab}`}
+        tabIndex={0}
+        className="h-[clamp(196px,30vh,320px)] min-h-0 overflow-hidden border-t border-line/60 bg-panel focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent"
+      >
         {children}
       </div>
     </section>
@@ -73,6 +112,9 @@ export function InsightDock({
 }
 
 function DockTabButton({
+  buttonRef,
+  id,
+  panelId,
   active,
   onClick,
   icon,
@@ -80,6 +122,9 @@ function DockTabButton({
   badge,
   dot,
 }: {
+  buttonRef: Ref<HTMLButtonElement>;
+  id: string;
+  panelId: string;
   active: boolean;
   onClick: () => void;
   icon: ReactNode;
@@ -89,10 +134,16 @@ function DockTabButton({
 }) {
   return (
     <button
+      ref={buttonRef}
+      id={id}
       type="button"
+      role="tab"
+      aria-selected={active}
+      aria-controls={panelId}
+      tabIndex={active ? 0 : -1}
       onClick={onClick}
       className={cn(
-        'flex h-7 items-center gap-1.5 rounded-md px-2 text-[10.5px] transition-colors',
+        'flex h-7 items-center gap-1.5 rounded-md px-2 text-[10.5px] transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent',
         active
           ? 'bg-white/[0.06] text-ink shadow-[inset_0_-1px_0_0_#22d3ee]'
           : 'text-muted/70 hover:bg-white/[0.03] hover:text-ink',

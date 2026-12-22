@@ -549,10 +549,26 @@ function sendMaximizeState(win, isMaximized) {
 
 
 // ---------------------------------------------------------------------------
-// 启动动画（splash）：深色卡片 + 呼吸光环 + 进度条，至少停留 SPLASH_MIN_MS
+// 启动动画（splash）：深色卡片 + logo + 呼吸光环 + 进度条，至少停留 SPLASH_MIN_MS
 // ---------------------------------------------------------------------------
 
-const SPLASH_HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
+function splashLogoDataUrl() {
+  try {
+    const logoPath = path.join(__dirname, 'splash-logo.png');
+    if (fs.existsSync(logoPath)) {
+      return 'data:image/png;base64,' + fs.readFileSync(logoPath).toString('base64');
+    }
+  } catch {
+    /* 读取失败则回退到字母徽标 */
+  }
+  return null;
+}
+
+function splashHtml(logoDataUrl) {
+  const logo = logoDataUrl
+    ? `<img class="logo" src="${logoDataUrl}" alt="" />`
+    : `<div class="core">SG</div>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #0b0d10; color: #e6edf3;
     font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
@@ -560,10 +576,12 @@ const SPLASH_HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
     justify-content: center; gap: 18px; position: relative;
     transition: opacity .22s ease; }
   body.fade-out .wrap { opacity: 0; }
-  .halo { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
+  .halo { position: relative; width: 88px; height: 88px; display: grid; place-items: center; }
   .halo::before, .halo::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
     border: 1px solid rgba(34, 211, 238, .35); animation: breathe 2.2s ease-in-out infinite; }
   .halo::after { animation-delay: 1.1s; }
+  .logo { width: 64px; height: 64px; border-radius: 18px; object-fit: cover;
+    box-shadow: 0 0 32px rgba(34, 211, 238, .45); animation: corePulse 2.2s ease-in-out infinite; }
   .core { width: 52px; height: 52px; border-radius: 16px;
     background: radial-gradient(circle at 30% 25%, #22d3ee, #0e7490 70%);
     box-shadow: 0 0 32px rgba(34, 211, 238, .45), inset 0 0 12px rgba(255,255,255,.25);
@@ -580,12 +598,13 @@ const SPLASH_HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
   @keyframes corePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
   @keyframes slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(285%); } }
 </style></head><body><div class="wrap">
-  <div class="halo"><div class="core">SG</div></div>
+  <div class="halo">${logo}</div>
   <div class="name">Secret<b>Gator</b></div>
   <div class="sub">本地脱敏引擎启动中 · LOCAL ONLY</div>
   <div class="bar"><i></i></div>
   <div class="hint">断网可用 · 数据不出本机</div>
 </div></body></html>`;
+}
 
 /** @type {BrowserWindow | null} */
 let splashWindow = null;
@@ -605,7 +624,7 @@ function createSplash() {
       backgroundColor: '#0b0d10',
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
     });
-    splashWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(SPLASH_HTML));
+    splashWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(splashHtml(splashLogoDataUrl())));
     splashWindow.on('closed', () => {
       splashWindow = null;
     });
