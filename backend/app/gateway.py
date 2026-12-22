@@ -205,7 +205,9 @@ def _parse_cidrs(raw: str) -> list:
 
 
 def _client_ip(request: Request):
-    host = request.client.host if request.client else ""
+    """取真实客户端 IP：优先 X-Forwarded-For（nginx 反代时置为真实来源）。"""
+    forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    host = forwarded or (request.client.host if request.client else "")
     try:
         return ipaddress.ip_address(host)
     except ValueError:
