@@ -24,6 +24,12 @@ agent → POST /v1/chat/completions   (OpenAI 兼容请求)
 关键事实：LiteLLM 官方内置 Presidio pre-call 脱敏 + 输出还原范式；MCP `sampling` 已弃用（SEP-2577）；
 Claude Code hook 拿不到文件内容、`@` 引用会绕过。
 
+## 部署
+
+- 一键脚本（裸机/systemd + 出站白名单 + HTTPS）：[docs/DEPLOY.md](DEPLOY.md)
+- Docker：`cp .env.example .env && docker compose up -d --build`
+- 全配置化（网关密钥 / IP 白名单 / 限速 / 审计开关）：见 `.env.example`
+
 ## 当前范围（v1）
 
 - ✅ 单向脱敏（message 字符串 + 多模态 text 部分）
