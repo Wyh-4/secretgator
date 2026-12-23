@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n';
 import { useId, useRef } from 'react';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { ChevronDown, Sparkles, Table2 } from 'lucide-react';
@@ -31,6 +32,7 @@ export function InsightDock({
   onClose,
   children,
 }: InsightDockProps) {
+  const { t } = useLocale();
   const id = useId();
   const mappingTab = useRef<HTMLButtonElement>(null);
   const analyzeTab = useRef<HTMLButtonElement>(null);
@@ -60,7 +62,7 @@ export function InsightDock({
   return (
     <section className="relative z-20 flex shrink-0 flex-col border-t border-line bg-panel/95">
       <div className="flex h-9 shrink-0 items-center gap-1 px-2">
-        <div role="tablist" aria-label="底部面板" onKeyDown={handleTabKeyDown} className="flex items-center gap-1">
+        <div role="tablist" aria-label={t("底部面板")} onKeyDown={handleTabKeyDown} className="flex items-center gap-1">
           <DockTabButton
             buttonRef={mappingTab}
             id={`${id}-mapping`}
@@ -68,7 +70,7 @@ export function InsightDock({
             active={tab === 'mapping'}
             onClick={() => onTabChange('mapping')}
             icon={<Table2 className="h-3 w-3" />}
-            label="映射表"
+            label={t("映射表")}
             badge={mappingCount > 0 ? mappingCount : null}
           />
           <DockTabButton
@@ -78,7 +80,7 @@ export function InsightDock({
             active={tab === 'analyze'}
             onClick={() => onTabChange('analyze')}
             icon={<Sparkles className="h-3 w-3" />}
-            label="AI 分析"
+            label={t("AI 分析")}
             dot={STATUS_DOT[analyzeStatus]}
           />
         </div>
@@ -90,8 +92,8 @@ export function InsightDock({
         <button
           type="button"
           onClick={onClose}
-          aria-label="收起底部面板"
-          title="收起底部面板"
+          aria-label={t("收起底部面板")}
+          title={t("收起底部面板")}
           className="ml-1 flex h-6 w-6 items-center justify-center rounded-md text-muted/70 transition-colors hover:bg-white/[0.06] hover:text-ink"
         >
           <ChevronDown className="h-3.5 w-3.5" />

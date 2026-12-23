@@ -37,3 +37,6 @@ jobs:
       - name: Build
         working-directory: frontend
         run: npm run build
+      - name: Test language selection and translations
+        working-directory: frontend
+        run: npm run test:locale

@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n';
 import { Minus, Settings, Square, X } from 'lucide-react';
 import { APP_NAME, APP_TAGLINE } from '../lib/constants';
 import type { BackendStatus } from '../lib/types';
@@ -18,6 +19,7 @@ const STATUS_META: Record<BackendStatus, { text: string; color: string }> = {
 };
 
 export function TitleBar({ status, version, onOpenSettings, onRetry }: TitleBarProps) {
+  const { t } = useLocale();
   const meta = STATUS_META[status];
   const controls = typeof window !== 'undefined' ? window.secretgator?.window : undefined;
   const hasBridge = typeof window !== 'undefined' && Boolean(window.secretgator);
@@ -43,7 +45,7 @@ export function TitleBar({ status, version, onOpenSettings, onRetry }: TitleBarP
             aria-hidden="true"
           />
           <span className="truncate text-[11px] tracking-wide" style={{ color: meta.color }}>
-            {meta.text}
+            {t(meta.text)}
           </span>
           {status === 'ready' && version ? (
             <span className="hidden font-mono text-[9.5px] text-muted/60 sm:inline">v{version}</span>
@@ -54,7 +56,7 @@ export function TitleBar({ status, version, onOpenSettings, onRetry }: TitleBarP
               onClick={onRetry}
               className="no-drag rounded px-1 font-mono text-[10px] text-danger/90 underline decoration-danger/40 underline-offset-2 transition-colors hover:bg-danger/10 hover:text-danger"
             >
-              重试
+              {t("重试")}
             </button>
           ) : null}
         </div>
@@ -66,8 +68,8 @@ export function TitleBar({ status, version, onOpenSettings, onRetry }: TitleBarP
           size="icon-sm"
           className="no-drag"
           onClick={onOpenSettings}
-          aria-label="打开设置"
-          title="设置 · 模型与密钥（仅存本机）"
+          aria-label={t("打开设置")}
+          title={t("设置 · 模型与密钥（仅存本机）")}
         >
           <Settings className="h-[15px] w-[15px]" />
         </Button>
@@ -77,8 +79,8 @@ export function TitleBar({ status, version, onOpenSettings, onRetry }: TitleBarP
             <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
             <button
               type="button"
-              aria-label="最小化"
-              title="最小化"
+              aria-label={t("最小化")}
+              title={t("最小化")}
               onClick={() => controls?.minimize?.()}
               className="no-drag flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-white/[0.06] hover:text-ink"
             >
@@ -86,8 +88,8 @@ export function TitleBar({ status, version, onOpenSettings, onRetry }: TitleBarP
             </button>
             <button
               type="button"
-              aria-label="最大化"
-              title="最大化"
+              aria-label={t("最大化")}
+              title={t("最大化")}
               onClick={() => {
                 if (controls?.toggleMaximize) controls.toggleMaximize();
                 else controls?.maximize?.();
@@ -98,8 +100,8 @@ export function TitleBar({ status, version, onOpenSettings, onRetry }: TitleBarP
             </button>
             <button
               type="button"
-              aria-label="关闭"
-              title="关闭"
+              aria-label={t("关闭")}
+              title={t("关闭")}
               onClick={() => controls?.close?.()}
               className="no-drag flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-danger/15 hover:text-danger"
             >

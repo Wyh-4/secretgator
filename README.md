@@ -140,6 +140,9 @@ The backend never listens on a public interface, and no telemetry or update chec
 
 ## Quick start
 
+On first launch, choose English or Simplified Chinese. You can change the
+interface language at any time in Settings. The selection is saved locally.
+
 ### Option A — installer (Windows 10/11 x64)
 
 Download `SecretGator Setup <version>.exe` from Releases, run it, done.

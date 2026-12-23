@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n';
 import {
   createContext,
   useCallback,
@@ -45,6 +46,7 @@ const ACCENTS: Record<ToastVariant, string> = {
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { t } = useLocale();
   const [items, setItems] = useState<ToastItem[]>([]);
   const counterRef = useRef(0);
   const timersRef = useRef<Set<number>>(new Set());
@@ -98,16 +100,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             >
               <Icon className="mt-0.5 h-4 w-4 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-[12.5px] font-medium leading-snug text-ink">{item.title}</p>
+                <p className="text-[12.5px] font-medium leading-snug text-ink">{t(item.title)}</p>
                 {item.description ? (
                   <p className="mt-0.5 break-words text-[11px] leading-relaxed text-muted">
-                    {item.description}
+                    {t(item.description)}
                   </p>
                 ) : null}
               </div>
               <button
                 type="button"
-                aria-label="关闭提示"
+                aria-label={t("关闭提示")}
                 onClick={() => dismiss(item.id)}
                 className="mt-0.5 rounded p-0.5 text-muted/70 transition-colors hover:bg-white/10 hover:text-ink"
               >

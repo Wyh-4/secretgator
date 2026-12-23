@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
 import {
   Check,
@@ -38,6 +39,7 @@ export function ResultPanel({
   onToggleMapping,
   onLocateSpan,
 }: ResultPanelProps) {
+  const { t } = useLocale();
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<number | null>(null);
@@ -58,8 +60,8 @@ export function ResultPanel({
     if (!ok) {
       toast({
         variant: 'error',
-        title: '复制失败',
-        description: '剪贴板不可用，请手动选择文本复制。',
+        title: t("复制失败"),
+        description: t("剪贴板不可用，请手动选择文本复制。"),
       });
       return;
     }
@@ -68,40 +70,40 @@ export function ResultPanel({
     copiedTimer.current = window.setTimeout(() => setCopied(false), 1800);
     toast({
       variant: 'success',
-      title: '已复制脱敏结果',
-      description: '安全文本已写入剪贴板，可直接粘贴给大模型。',
+      title: t("已复制脱敏结果"),
+      description: t("安全文本已写入剪贴板，可直接粘贴给大模型。"),
     });
   };
 
   const ready = backendStatus === 'ready';
   const aiDisabled = !data || stale || !ready;
   const aiTitle = !data
-    ? '请先完成脱敏'
+    ? t("请先完成脱敏")
     : stale
-      ? '内容已变更，请先重新脱敏'
+      ? t("内容已变更，请先重新脱敏")
       : !ready
-        ? '等待本地引擎就绪'
-        : '只发送脱敏后的文本给设置中的模型';
+        ? t("等待本地引擎就绪")
+        : t("只发送脱敏后的文本给设置中的模型");
 
   return (
     <section className="flex min-h-0 min-w-0 flex-col bg-panel/30">
       <header className="flex shrink-0 items-center gap-2 border-b border-line px-3.5 py-2">
         <ShieldCheck className="h-3.5 w-3.5 text-success" />
-        <h2 className="text-[12.5px] font-semibold text-ink">脱敏结果</h2>
+        <h2 className="text-[12.5px] font-semibold text-ink">{t("脱敏结果")}</h2>
         {data ? (
           <span className="hidden items-center gap-1 font-mono text-[10px] tabular-nums text-muted/80 sm:flex">
-            {data.stats.total} 处
+            {data.stats.total} {t("处")}
             <span className="text-muted/30">·</span>
             {formatDuration(data.stats.elapsed_ms)}
           </span>
         ) : null}
         <div className="ml-auto">
           {stale ? (
-            <Badge variant="warn">已过期</Badge>
+            <Badge variant="warn">{t("已过期")}</Badge>
           ) : data ? (
-            <Badge variant="success">已脱敏</Badge>
+            <Badge variant="success">{t("已脱敏")}</Badge>
           ) : (
-            <Badge>待脱敏</Badge>
+            <Badge>{t("待脱敏")}</Badge>
           )}
         </div>
       </header>
@@ -110,14 +112,14 @@ export function ResultPanel({
         {stale ? (
           <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-warn/25 bg-[#221c0e]/95 px-3.5 py-2 text-[11px] text-warn backdrop-blur">
             <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
-            内容已变更，请重新脱敏
+            {t("内容已变更，请重新脱敏")}
           </div>
         ) : null}
 
         {error ? (
           <div className="m-3 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/[0.08] px-3 py-2 text-[11px] leading-relaxed text-danger">
             <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span className="break-words">脱敏失败 · {error}</span>
+            <span className="break-words">{t("脱敏失败 ·")} {t(error)}</span>
           </div>
         ) : null}
 
@@ -140,10 +142,10 @@ export function ResultPanel({
           size="sm"
           onClick={() => void handleCopy()}
           disabled={!data}
-          title="复制脱敏后的安全文本"
+          title={t("复制脱敏后的安全文本")}
         >
           {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
-          {copied ? '已复制' : '复制结果'}
+          {copied ? t("已复制") : t("复制结果")}
         </Button>
 
         <Button
@@ -151,10 +153,10 @@ export function ResultPanel({
           size="sm"
           onClick={onToggleMapping}
           disabled={!data}
-          title="展开占位符映射表"
+          title={t("展开占位符映射表")}
         >
           <Table2 className="h-3 w-3" />
-          映射表
+          {t("映射表")}
           {data && data.entities.length > 0 ? (
             <Badge variant="accent" className="ml-0.5">
               {data.entities.length}
@@ -163,11 +165,11 @@ export function ResultPanel({
         </Button>
 
         <div className="ml-auto flex items-center gap-2">
-          <span className="hidden text-[9.5px] text-muted/50 lg:inline">点击高亮可在映射表定位</span>
+          <span className="hidden text-[9.5px] text-muted/50 lg:inline">{t("点击高亮可在映射表定位")}</span>
           {analyzing ? (
             <span className="flex items-center gap-1 font-mono text-[10px] text-accent">
               <Loader2 className="h-3 w-3 animate-spin" />
-              分析中
+              {t("分析中")}
             </span>
           ) : null}
           <Button
@@ -178,7 +180,7 @@ export function ResultPanel({
             title={aiTitle}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {analyzing ? '查看分析' : 'AI 智能分析'}
+            {analyzing ? t("查看分析") : t("AI 智能分析")}
           </Button>
         </div>
       </footer>
@@ -187,6 +189,7 @@ export function ResultPanel({
 }
 
 function EmptyResult() {
+  const { t } = useLocale();
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center">
       <div className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-line bg-panel/70">
@@ -194,9 +197,9 @@ function EmptyResult() {
         <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-accent/60" />
       </div>
       <div>
-        <p className="text-[12.5px] text-ink/70">脱敏结果将在此显示</p>
+        <p className="text-[12.5px] text-ink/70">{t("脱敏结果将在此显示")}</p>
         <p className="mx-auto mt-1 max-w-[290px] text-[11px] leading-relaxed text-muted/60">
-          在左侧粘贴文本后点击「脱敏」，敏感信息会在本机被替换为类型占位符。
+          {t("在左侧粘贴文本后点击「脱敏」，敏感信息会在本机被替换为类型占位符。")}
         </p>
       </div>
     </div>

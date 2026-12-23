@@ -1,9 +1,11 @@
+import { useLocale } from '../i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
+  Languages,
   Loader2,
   Lock,
   Plug,
@@ -22,6 +24,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from './ui/toast';
+import { LanguageOptions } from './LanguageGate';
 
 interface SettingsDrawerProps {
   open: boolean;
@@ -30,6 +33,7 @@ interface SettingsDrawerProps {
 }
 
 export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerProps) {
+  const { t } = useLocale();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -63,7 +67,7 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
       .catch((cause: unknown) => {
         if (cancelled) return;
         setConfig(null);
-        setLoadError(getErrorMessage(cause, '读取本地配置失败。'));
+        setLoadError(getErrorMessage(cause, t("读取本地配置失败。")));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -104,14 +108,14 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
       setTestResult(null);
       toast({
         variant: 'success',
-        title: '配置已保存',
-        description: '连接配置只保存在本机，不会上传。',
+        title: t("配置已保存"),
+        description: t("连接配置只保存在本机，不会上传。"),
       });
     } catch (cause) {
       toast({
         variant: 'error',
-        title: '保存失败',
-        description: getErrorMessage(cause, '写入本地配置失败。'),
+        title: t("保存失败"),
+        description: getErrorMessage(cause, t("写入本地配置失败。")),
       });
     } finally {
       setSaving(false);
@@ -130,7 +134,7 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
       });
       setTestResult(result);
     } catch (cause) {
-      setTestResult({ ok: false, message: getErrorMessage(cause, '连接测试失败。') });
+      setTestResult({ ok: false, message: getErrorMessage(cause, t("连接测试失败。")) });
     } finally {
       setTesting(false);
     }
@@ -140,8 +144,8 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
   const saveDisabled = !backendReady || loading || saving || !config;
   const testDisabled = !backendReady || loading || testing || saving || !config;
   const apiKeyPlaceholder = config?.has_api_key
-    ? `已保存${config.key_hint ? ` ${config.key_hint}` : ''}（留空则不修改）`
-    : 'sk-...（仅保存在本机）';
+    ? t('已保存{hint}（留空则不修改）', { hint: config.key_hint ? ` ${config.key_hint}` : '' })
+    : t("sk-...（仅保存在本机）");
 
   return (
     <>
@@ -157,7 +161,7 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="设置"
+        aria-label={t("设置")}
         aria-hidden={!open}
         className={cn(
           'fixed right-0 top-0 z-50 flex h-full w-[min(440px,100vw)] flex-col border-l border-line bg-panel shadow-drawer transition-transform duration-300 ease-swift',
@@ -169,9 +173,9 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
             <Server className="h-4 w-4 text-accent" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-[13px] font-semibold text-ink">设置</h2>
+            <h2 className="text-[13px] font-semibold text-ink">{t("设置")}</h2>
             <p className="font-mono text-[9px] tracking-[0.16em] text-muted/55">
-              BYOK · 仅存本机
+              {t("BYOK · 仅存本机")}
             </p>
           </div>
           <Button
@@ -179,17 +183,21 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
             size="icon"
             className="ml-auto"
             onClick={onClose}
-            aria-label="关闭设置"
-            title="关闭设置"
+            aria-label={t("关闭设置")}
+            title={t("关闭设置")}
           >
             <X className="h-4 w-4" />
           </Button>
         </header>
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+          <section className="space-y-3">
+            <SectionTitle icon={<Languages className="h-3.5 w-3.5" />} title={t("界面语言")} />
+            <LanguageOptions />
+          </section>
           {!backendReady ? (
             <div className="rounded-lg border border-warn/25 bg-warn/[0.06] px-3 py-2.5 text-[11px] leading-relaxed text-warn/90">
-              本地引擎未就绪，暂时无法读取或保存配置。请等待健康检查通过后再试。
+              {t("本地引擎未就绪，暂时无法读取或保存配置。请等待健康检查通过后再试。")}
             </div>
           ) : null}
 
@@ -207,14 +215,14 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
           {backendReady && !loading && loadError ? (
             <div className="space-y-2 rounded-lg border border-danger/30 bg-danger/[0.08] p-3">
               <p className="break-words text-[11px] leading-relaxed text-danger">
-                读取配置失败 · {loadError}
+                {t("读取配置失败 ·")} {t(loadError)}
               </p>
               <Button
                 variant="danger"
                 size="sm"
                 onClick={() => setReloadNonce((value) => value + 1)}
               >
-                重新读取
+                {t("重新读取")}
               </Button>
             </div>
           ) : null}
@@ -225,18 +233,18 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
                 <div className="flex items-start gap-2 rounded-lg border border-danger/35 bg-danger/[0.08] p-3 text-[11px] leading-relaxed text-danger">
                   <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>
-                    当前系统未启用加密存储，API Key 将以明文保存在本机配置文件中。请限制此电脑的访问权限，避免密钥泄露。
+                    {t("当前系统未启用加密存储，API Key 将以明文保存在本机配置文件中。请限制此电脑的访问权限，避免密钥泄露。")}
                   </span>
                 </div>
               ) : null}
 
               <section className="space-y-3">
-                <SectionTitle icon={<Server className="h-3.5 w-3.5" />} title="连接配置" hint="OpenAI 兼容接口" />
+                <SectionTitle icon={<Server className="h-3.5 w-3.5" />} title={t("连接配置")} hint={t("OpenAI 兼容接口")} />
 
                 <Field
                   label="Base URL"
                   htmlFor="settings-base-url"
-                  hint="例如 https://api.openai.com/v1 或 https://api.deepseek.com/v1"
+                  hint={t("例如 https://api.openai.com/v1 或 https://api.deepseek.com/v1")}
                 >
                   <div className="relative">
                     <Server className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted/45" />
@@ -256,7 +264,7 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
                 <Field
                   label="Model"
                   htmlFor="settings-model"
-                  hint="模型名以服务商为准，例如 gpt-4o-mini / deepseek-chat / qwen-plus"
+                  hint={t("模型名以服务商为准，例如 gpt-4o-mini / deepseek-chat / qwen-plus")}
                 >
                   <Input
                     id="settings-model"
@@ -275,12 +283,12 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
                 <div className="flex items-center gap-2">
                   <SectionTitle icon={<KeyRound className="h-3.5 w-3.5" />} title="API Key" />
                   {config.has_api_key ? (
-                    <Badge variant="success">已保存</Badge>
+                    <Badge variant="success">{t("已保存")}</Badge>
                   ) : (
-                    <Badge>未配置</Badge>
+                    <Badge>{t("未配置")}</Badge>
                   )}
                   <span className="ml-auto text-[9.5px] text-muted/50">
-                    来源：{KEY_SOURCE_LABEL[config.key_source] ?? config.key_source}
+                    {t("来源：")}{t(KEY_SOURCE_LABEL[config.key_source] ?? config.key_source)}
                   </span>
                 </div>
 
@@ -301,8 +309,8 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
                     type="button"
                     onClick={() => setShowKey((value) => !value)}
                     disabled={fieldsDisabled}
-                    aria-label={showKey ? '隐藏 API Key' : '显示 API Key'}
-                    title={showKey ? '隐藏' : '显示'}
+                    aria-label={showKey ? t("隐藏 API Key") : t("显示 API Key")}
+                    title={showKey ? t("隐藏") : t("显示")}
                     className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-muted/60 transition-colors hover:bg-white/[0.06] hover:text-ink disabled:opacity-40"
                   >
                     {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -316,25 +324,25 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
                     disabled={fieldsDisabled}
                     className="text-[10px] text-danger/70 underline decoration-danger/30 underline-offset-2 transition-colors hover:text-danger disabled:opacity-40"
                   >
-                    清除已保存的密钥
+                    {t("清除已保存的密钥")}
                   </button>
                 ) : null}
 
                 {clearKey ? (
                   <div className="flex items-center gap-2 rounded-md border border-danger/25 bg-danger/[0.06] px-2 py-1.5 text-[10px] text-danger">
-                    保存后将删除本机已保存的密钥
+                    {t("保存后将删除本机已保存的密钥")}
                     <button
                       type="button"
                       onClick={() => setClearKey(false)}
                       className="ml-auto underline decoration-danger/40 underline-offset-2 hover:text-danger/80"
                     >
-                      撤销
+                      {t("撤销")}
                     </button>
                   </div>
                 ) : null}
 
                 <p className="text-[10px] leading-relaxed text-muted/55">
-                  密钥由本地引擎保存，只在发起分析或测试连接时使用，绝不写入日志。留空表示保持现有密钥不变。
+                  {t("密钥由本地引擎保存，只在发起分析或测试连接时使用，绝不写入日志。留空表示保持现有密钥不变。")}
                 </p>
               </section>
 
@@ -351,7 +359,7 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
                   ) : (
                     <Plug className="h-3.5 w-3.5" />
                   )}
-                  {testing ? '测试中…' : '测试连接'}
+                  {testing ? t("测试中…") : t("测试连接")}
                 </Button>
 
                 {testResult ? (
@@ -370,10 +378,10 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
                       <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="break-words leading-relaxed">{testResult.message}</p>
+                      <p className="break-words leading-relaxed">{t(testResult.message)}</p>
                       {typeof testResult.latency_ms === 'number' ? (
                         <p className="mt-0.5 font-mono text-[9.5px] opacity-70">
-                          耗时 {testResult.latency_ms} ms
+                          {t("耗时")} {testResult.latency_ms} ms
                         </p>
                       ) : null}
                     </div>
@@ -382,11 +390,11 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
               </section>
 
               <div className="space-y-1 rounded-lg border border-line/70 bg-canvas/30 p-3 text-[10px] leading-relaxed text-muted/55">
-                <p>密钥来源：{KEY_SOURCE_LABEL[config.key_source] ?? config.key_source}</p>
+                <p>{t("密钥来源：")}{t(KEY_SOURCE_LABEL[config.key_source] ?? config.key_source)}</p>
                 <p>
-                  存储加密：
+                  {t("存储加密：")}
                   <span className={config.encrypted ? 'text-success/80' : 'text-danger'}>
-                    {config.encrypted ? '已启用（系统级加密）' : '未启用（明文存储）'}
+                    {config.encrypted ? t("已启用（系统级加密）") : t("未启用（明文存储）")}
                   </span>
                 </p>
                 <p className="font-mono text-[9px] tracking-wide text-muted/35">
@@ -405,10 +413,10 @@ export function SettingsDrawer({ open, backendReady, onClose }: SettingsDrawerPr
             disabled={saveDisabled}
           >
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-            {saving ? '保存中…' : '保存配置'}
+            {saving ? t("保存中…") : t("保存配置")}
           </Button>
           <Button variant="ghost" size="md" onClick={onClose}>
-            关闭
+            {t("关闭")}
           </Button>
           <span className="ml-auto font-mono text-[9px] tracking-wide text-muted/35">
             LOCAL

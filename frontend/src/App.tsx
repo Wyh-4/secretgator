@@ -1,3 +1,4 @@
+import { useLocale } from './i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { AnalyzePanel } from './components/AnalyzePanel';
 import { InsightDock } from './components/InsightDock';
@@ -16,6 +17,7 @@ import { entityKey, getErrorMessage } from './lib/utils';
 import { extractFile, ocrImage } from './lib/api';
 
 export default function App() {
+  const { t } = useLocale();
   const { toast } = useToast();
   const backend = useBackendHealth();
 
@@ -27,7 +29,7 @@ export default function App() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [instruction, setInstruction] = useState('');
   const [ocrBusy, setOcrBusy] = useState(false);
-  const [busyText, setBusyText] = useState('正在处理…');
+  const [busyText, setBusyText] = useState(t("正在处理…"));
   const [ocrNote, setOcrNote] = useState<string | null>(null);
 
   const redact = useRedact(text);
@@ -41,17 +43,17 @@ export default function App() {
 
   useEffect(() => {
     if (!redact.error) return;
-    toast({ variant: 'error', title: '脱敏失败', description: redact.error });
-  }, [redact.error, toast]);
+    toast({ variant: 'error', title: t("脱敏失败"), description: redact.error });
+  }, [redact.error, toast, t]);
 
   useEffect(() => {
     if (!analyze.state.error) return;
     toast({
       variant: 'error',
-      title: 'AI 分析失败',
+      title: t("AI 分析失败"),
       description: analyze.state.error.message,
     });
-  }, [analyze.state.error, toast]);
+  }, [analyze.state.error, toast, t]);
 
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
@@ -63,14 +65,14 @@ export default function App() {
     if (response.stats.total > 0) {
       toast({
         variant: 'success',
-        title: '脱敏完成',
-        description: `共处理 ${response.stats.total} 处敏感信息，耗时 ${response.stats.elapsed_ms} ms。`,
+        title: t("脱敏完成"),
+        description: t('共处理 {count} 处敏感信息，耗时 {ms} ms。', { count: response.stats.total, ms: response.stats.elapsed_ms }),
       });
     } else {
       toast({
         variant: 'info',
-        title: '未发现敏感信息',
-        description: '文本保持原样。可调整软隐私开关后重新尝试。',
+        title: t("未发现敏感信息"),
+        description: t("文本保持原样。可调整软隐私开关后重新尝试。"),
       });
     }
   };
@@ -97,13 +99,13 @@ export default function App() {
       if (!ready) {
         toast({
           variant: 'error',
-          title: '本地引擎未就绪',
-          description: '等状态灯变绿后再粘贴图片。',
+          title: t("本地引擎未就绪"),
+          description: t("等状态灯变绿后再粘贴图片。"),
         });
         return;
       }
       setOcrBusy(true);
-      setBusyText('正在识别图片…');
+      setBusyText(t("正在识别图片…"));
       setOcrNote(null);
       try {
         const res = await ocrImage(dataUrl);
@@ -111,8 +113,8 @@ export default function App() {
         if (!recognized) {
           toast({
             variant: 'info',
-            title: '未识别到文字',
-            description: '换一张更清晰、对比度更高的截图试试。',
+            title: t("未识别到文字"),
+            description: t("换一张更清晰、对比度更高的截图试试。"),
           });
           return;
         }
@@ -120,90 +122,92 @@ export default function App() {
         redact.reset();
         analyze.clear();
         setOcrNote(
-          `OCR 初稿已填入（${res.engine} · ${Math.round(res.elapsed_ms)} ms）。OCR 可能出错，请核对文字后再脱敏。`,
+          t('OCR 初稿已填入（{engine} · {ms} ms）。OCR 可能出错，请核对文字后再脱敏。', { engine: res.engine, ms: Math.round(res.elapsed_ms) }),
         );
         toast({
           variant: 'success',
-          title: '图片识别完成',
-          description: '文字已填入左侧，请人工核对后再脱敏。',
+          title: t("图片识别完成"),
+          description: t("文字已填入左侧，请人工核对后再脱敏。"),
         });
       } catch (cause) {
         toast({
           variant: 'error',
-          title: '图片识别失败',
-          description: getErrorMessage(cause, '本地 OCR 失败，请重试。'),
+          title: t("图片识别失败"),
+          description: getErrorMessage(cause, t("本地 OCR 失败，请重试。")),
         });
       } finally {
         setOcrBusy(false);
       }
     },
-    [ready, toast, redact, analyze],
+    [ready, toast, redact, analyze, t],
   );
 
 
   const handleFilePicked = useCallback(
     async (file: File): Promise<void> => {
       if (!ready) {
-        toast({ variant: 'error', title: '本地引擎未就绪', description: '等状态灯变绿后再上传文件。' });
+        toast({ variant: 'error', title: t("本地引擎未就绪"), description: t("等状态灯变绿后再上传文件。") });
         return;
       }
       if (!/\.(pdf|docx|txt|md|markdown)$/i.test(file.name)) {
         toast({
           variant: 'error',
-          title: '不支持的文件类型',
-          description: '支持 PDF、Word (.docx)、TXT、Markdown；旧版 .doc 请先另存为 .docx。',
+          title: t("不支持的文件类型"),
+          description: t("支持 PDF、Word (.docx)、TXT、Markdown；旧版 .doc 请先另存为 .docx。"),
         });
         return;
       }
       if (file.size > 20 * 1024 * 1024) {
-        toast({ variant: 'error', title: '文件过大', description: '单文件上限 20 MB，请拆分后再上传。' });
+        toast({ variant: 'error', title: t("文件过大"), description: t("单文件上限 20 MB，请拆分后再上传。") });
         return;
       }
       setOcrBusy(true);
-      setBusyText('正在解析文档…');
+      setBusyText(t("正在解析文档…"));
       setOcrNote(null);
       try {
         const dataUrl = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-          reader.onerror = () => reject(reader.error ?? new Error('文件读取失败'));
+          reader.onerror = () => reject(reader.error ?? new Error(t("文件读取失败")));
           reader.readAsDataURL(file);
         });
         const res = await extractFile(file.name, dataUrl);
         const extracted = res.text.trim();
         if (!extracted) {
-          toast({ variant: 'info', title: '没有提取到文字', description: '这个文件可能是纯图片或受保护的内容。' });
+          toast({ variant: 'info', title: t("没有提取到文字"), description: t("这个文件可能是纯图片或受保护的内容。") });
           return;
         }
         setText((prev) => (prev.trim() ? `${prev.replace(/\s+$/, '')}\n\n${extracted}` : extracted));
         redact.reset();
         analyze.clear();
         const detail = [
-          res.pages ? `${res.pages} 页` : '',
-          res.ocr_pages ? `${res.ocr_pages} 页走了 OCR` : '',
+          res.pages ? t('{count} 页', { count: res.pages }) : '',
+          res.ocr_pages ? t('{count} 页走了 OCR', { count: res.ocr_pages }) : '',
           res.warning,
         ]
           .filter(Boolean)
           .join(' · ');
         setOcrNote(
-          `已从 ${res.filename} 提取 ${res.chars.toLocaleString()} 字${detail ? `（${detail}）` : ''}。请核对文字后再脱敏。`,
+          t('已从 {filename} 提取 {count} 字{detail}。请核对文字后再脱敏。', {
+            filename: res.filename, count: res.chars.toLocaleString(), detail: detail ? `（${detail}）` : '',
+          }),
         );
         toast({
           variant: 'success',
-          title: '文件解析完成',
-          description: `${res.format} · ${res.chars.toLocaleString()} 字已填入左侧。`,
+          title: t("文件解析完成"),
+          description: t('{format} · {count} 字已填入左侧。', { format: res.format, count: res.chars.toLocaleString() }),
         });
       } catch (cause) {
         toast({
           variant: 'error',
-          title: '文件解析失败',
-          description: getErrorMessage(cause, '无法解析该文件，请确认格式后重试。'),
+          title: t("文件解析失败"),
+          description: getErrorMessage(cause, t("无法解析该文件，请确认格式后重试。")),
         });
       } finally {
         setOcrBusy(false);
       }
     },
-    [ready, toast, redact, analyze],
+    [ready, toast, redact, analyze, t],
   );
 
   const handleSelectEntity = (entity: Entity): void => {
@@ -247,8 +251,8 @@ export default function App() {
     analyze.stop();
     toast({
       variant: 'info',
-      title: '已停止分析',
-      description: '已保留当前接收到的内容。',
+      title: t("已停止分析"),
+      description: t("已保留当前接收到的内容。"),
     });
   };
 
@@ -341,7 +345,7 @@ export default function App() {
           <div className="ocr-card">
             <div className="ocr-ring" aria-hidden="true"><span /></div>
             <p className="ocr-title">{busyText}</p>
-            <p className="ocr-sub">全部在本机处理 · 文件不会离开这台电脑</p>
+            <p className="ocr-sub">{t("全部在本机处理 · 文件不会离开这台电脑")}</p>
           </div>
         </div>
       ) : null}

@@ -600,7 +600,7 @@ function splashHtml(logoDataUrl) {
 </style></head><body><div class="wrap">
   <div class="halo">${logo}</div>
   <div class="name">Secret<b>Gator</b></div>
-  <div class="sub">本地脱敏引擎启动中 · LOCAL ONLY</div>
+  <div class="sub">本地引擎启动中 · Starting local engine</div>
   <div class="bar"><i></i></div>
   <div class="hint">断网可用 · 数据不出本机</div>
 </div></body></html>`;

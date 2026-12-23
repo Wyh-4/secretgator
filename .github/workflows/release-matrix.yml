@@ -20,7 +20,7 @@ jobs:
             args: --win nsis portable
             artifact: windows
             files: dist_electron/*.exe
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             args: --linux AppImage deb
             artifact: linux
             files: |
@@ -36,19 +36,42 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
+        if: runner.os != 'Linux'
         with:
           python-version: "3.12"
 
       - name: Install backend dependencies
+        if: runner.os != 'Linux'
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r backend/requirements.txt
 
       - name: Build backend binary (PyInstaller)
+        if: runner.os != 'Linux'
         run: python -m PyInstaller backend/secretgator-backend.spec --noconfirm --distpath backend/dist --workpath backend/build
 
       - name: Verify local OCR engine loads
+        if: runner.os != 'Linux'
         run: python -c "import rapidocr_onnxruntime; print('rapidocr ok')"
+
+      - name: Build Linux backend on glibc 2.31
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p backend/dist
+          docker run --rm --platform linux/amd64 \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$GITHUB_WORKSPACE/backend/dist:/out" \
+            python:3.12-slim-bullseye bash /src/scripts/build-linux-backend.sh
+
+      - name: Check Linux backend on Ubuntu 20.04 and Debian 11
+        if: runner.os == 'Linux'
+        run: |
+          for image in ubuntu:20.04 debian:11-slim; do
+            docker run --rm --platform linux/amd64 \
+              -v "$GITHUB_WORKSPACE:/src:ro" \
+              -v "$GITHUB_WORKSPACE/backend/dist:/out:ro" \
+              "$image" bash /src/scripts/smoke-linux-backend.sh
+          done
 
       - uses: actions/setup-node@v4
         with:
@@ -62,6 +85,9 @@ jobs:
 
       - name: Build frontend
         run: npm --prefix frontend run build
+
+      - name: Test frontend translations
+        run: npm --prefix frontend run test:locale
 
       - name: Package app
         run: npx electron-builder ${{ matrix.args }} --publish never
