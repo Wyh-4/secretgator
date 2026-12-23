@@ -62,6 +62,9 @@ jobs:
             -v "$GITHUB_WORKSPACE:/src:ro" \
             -v "$GITHUB_WORKSPACE/backend/dist:/out" \
             python:3.12-slim-bullseye bash /src/scripts/build-linux-backend.sh
+          # The container runs as root; hand the artifact back to the runner user so
+          # electron-builder can hard-link it (fs.protected_hardlinks blocks root-owned files).
+          sudo chown -R "$(id -u):$(id -g)" backend/dist
 
       - name: Check Linux backend on Ubuntu 20.04 and Debian 11
         if: runner.os == 'Linux'
