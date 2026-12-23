@@ -12,13 +12,34 @@
 - Docker deployment: `backend/Dockerfile` + `docker-compose.yml` + `.env.example` + minimal
   `backend/requirements-gateway.txt` (5 packages, no OCR/PDF dependencies).
 - Splash screen now shows the project logo instead of letters.
+- **Bilingual UI (简体中文 / English)**: first-run language chooser (`LanguageGate`) plus full
+  translations for all interface strings and entity labels; the choice is remembered and can be
+  changed in Settings.
+- **Linux builds are genuinely portable**: the backend is built on `python:3.12-slim-bullseye`
+  (glibc 2.31), verified by `scripts/check-linux-glibc.py`, and smoke-tested on Ubuntu 20.04 and
+  Debian 11 containers.
+- Linux AppImage verified on a real Ubuntu 24.04 desktop VM (X11/XWayland): window loads, backend
+  starts at v0.5.0, redaction works.
 
 ### Fixed
 - Python 3.8 compatibility: replaced `str.removeprefix` with a manual prefix strip (found by
   deploying to a real CentOS 7 server; the local 3.13 test suite never caught it).
+- Linux backend no longer requires glibc 2.38 (it was accidentally built on Ubuntu 24.04, which
+  contradicted the README's "Ubuntu 20.04+" promise). Now glibc 2.31 baseline.
+- Linux container build: `opencv-python` (GUI build, needs Qt5/X11) made the slim container's
+  RapidOCR import fail with `libQt5Core... not found`; swapped to `opencv-python-headless`.
+- Frontend build: stripped a UTF-8 BOM from `frontend/package.json` that made vite/PostCSS fail
+  with `Unexpected token '\ufeff'`.
+- CI packaging on ubuntu-24.04: `sudo chown` the Docker-built backend artifact back to the runner
+  user, fixing `EPERM: operation not permitted, link ...` (fs.protected_hardlinks blocked
+  hard-linking a root-owned file during electron-builder's Package step).
 
 ### Changed
 - Version bumped to 0.5.0.
+
+### Notes
+- Linux AppImage needs FUSE 2. A fresh Ubuntu 24.04 desktop only ships FUSE 3; either install
+  `libfuse2t64` or run the AppImage with `--appimage-extract-and-run`.
 
 ## v0.4.1 (2026-12-22)
 

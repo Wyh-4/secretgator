@@ -18,6 +18,24 @@ SecretGator 是一款**本地优先**的桌面端敏感数据脱敏工具。你�
 ![SecretGator 演示：粘贴日志，敏感信息变成类型化占位符](docs/screenshots/demo.gif)
 
 
+## Linux 桌面版（已在 Ubuntu 24.04 实测）
+
+Linux 版提供 **AppImage** 和 **.deb**，v0.5.0 的 AppImage 已在一台真实的 Ubuntu 24.04 桌面虚拟机
+（X11/XWayland）上验证：窗口正常加载、本地后端启动、脱敏功能可用。
+
+- 首次启动先选择界面语言（**简体中文 / English**），之后可在 **设置 → 界面语言** 中随时切换。
+- 用内置示例脱敏：**12 项 / ~9 ms**，输出类型化占位符（`<API_KEY_1>`、`<JWT_1>`、`<EMAIL_1>` 等）。
+
+![首次启动的语言选择](docs/screenshots/linux-language-chooser.png)
+![英文界面的脱敏结果](docs/screenshots/linux-en-redaction.png)
+![设置中的界面语言切换](docs/screenshots/linux-settings-language.png)
+
+Linux 使用提示：
+
+- 支持 Ubuntu 20.04+ / Debian 11+（后端按 glibc 2.31 构建，并在 Ubuntu 20.04 与 Debian 11 容器中做过冒烟测试）。
+- 如果系统没装 FUSE 2（例如全新 Ubuntu 24.04 桌面），用
+  `./SecretGator-0.5.0-x86_64.AppImage --appimage-extract-and-run` 运行，或安装 `libfuse2t64`。
+
 ## 自托管网关（服务器中间件）
 
 给小团队用的独立部署形态，不需要桌面端：任何 OpenAI 兼容客户端把 `base_url` 指向

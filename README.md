@@ -34,6 +34,26 @@ analyze — sends the sanitized text to the model **you** configured with **your
 - 🔑 **BYOK, no middleman** — you bring the base URL, model and key; nothing is proxied through a server.
 - 🖥️ **Zero setup** — a signed-out-of-the-box Windows installer; no Python/Node/Docker on the user side.
 
+## Linux desktop (verified on Ubuntu 24.04)
+
+The Linux build ships as an **AppImage** and a **.deb**, and the v0.5.0 AppImage was verified on a real
+Ubuntu 24.04 desktop VM (X11/XWayland): the window loads, the local backend starts, and redaction works.
+
+- First run asks for the interface language (**简体中文 / English**); switch it later in **Settings → Interface language**.
+- Redaction on the bundled sample: **12 items in ~9 ms**, replaced with typed placeholders
+  (`<API_KEY_1>`, `<JWT_1>`, `<EMAIL_1>`, …).
+
+![Language chooser on first launch](docs/screenshots/linux-language-chooser.png)
+![English UI showing a redaction result](docs/screenshots/linux-en-redaction.png)
+![Settings: interface language switcher](docs/screenshots/linux-settings-language.png)
+
+Linux notes:
+
+- Supported: Ubuntu 20.04+ / Debian 11+ (the backend is built against glibc 2.31 and smoke-tested in
+  Ubuntu 20.04 and Debian 11 containers).
+- If FUSE 2 is not installed (e.g. a fresh Ubuntu 24.04 desktop), run the AppImage with
+  `./SecretGator-0.5.0-x86_64.AppImage --appimage-extract-and-run`, or install `libfuse2t64`.
+
 ## Self-hosted gateway (server middleware)
 
 For small teams, SecretGator also runs as a **standalone gateway server** — no desktop app needed:
