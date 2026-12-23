@@ -86,10 +86,10 @@ If `github.com` is blocked or slow:
 - **Docs** — [简体中文](https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/README.zh.md) ·
   [HOW-IT-WORKS](https://cdn.jsdelivr.net/gh/Wyh-4/secretgator@main/docs/HOW-IT-WORKS.md) (jsDelivr)
 - **Landing page** — <https://wyh-4.github.io/secretgator/>
-- **Downloads** (v0.3.0, via ghproxy — swap `ghproxy.net` for `gh-proxy.com` if one is down):
-  - Windows: [Setup](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator.Setup.0.3.0.exe) · [portable](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-portable.exe)
-  - Linux: [AppImage](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-x86_64.AppImage) · [.deb](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-amd64.deb)
-  - macOS (Apple Silicon): [dmg](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.3.0/SecretGator-0.3.0-arm64.dmg)
+- **Downloads** (v0.5.0, via ghproxy — swap `ghproxy.net` for `gh-proxy.com` if one is down):
+  - Windows: [Setup](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.5.0/SecretGator.Setup.0.5.0.exe) · [portable](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.5.0/SecretGator-0.5.0-portable.exe)
+  - Linux: [AppImage](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.5.0/SecretGator-0.5.0-x86_64.AppImage) · [.deb](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.5.0/SecretGator-0.5.0-amd64.deb)
+  - macOS (Apple Silicon): [dmg](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.5.0/SecretGator-0.5.0-arm64.dmg) · [zip](https://ghproxy.net/https://github.com/Wyh-4/secretgator/releases/download/v0.5.0/SecretGator-0.5.0-arm64.zip)
 - **Repo JSON (anonymous API)** — <https://api.github.com/repos/Wyh-4/secretgator>
 
 ## What it catches
@@ -251,12 +251,12 @@ Planned: custom dictionary / allow-list, batch mode, macOS build, signed release
 
 | System | Architecture | Minimum version | File | Download size |
 |---|---|---|---|---|
-| Windows 10/11 | x64 | Windows 10 | `SecretGator.Setup.0.4.0.exe` | **256.91 MB** (269,384,452 B) |
-| Windows 10/11 | x64 | Windows 10 | `SecretGator-0.4.0-portable.exe` | **256.62 MB** (269,083,669 B) |
-| Linux | x64 | Ubuntu 20.04+ / Debian 11+ | `SecretGator-0.4.0-x86_64.AppImage` | **350.62 MB** (367,656,061 B) |
-| Linux | x64 | Ubuntu 20.04+ / Debian 11+ | `SecretGator-0.4.0-amd64.deb` | **314.68 MB** (329,966,656 B) |
-| macOS (Apple Silicon) | arm64 | macOS 11+ | `SecretGator-0.4.0-arm64.dmg` | **253.66 MB** (265,983,169 B) |
-| macOS (Apple Silicon) | arm64 | macOS 11+ | `SecretGator-0.4.0-arm64.zip` | **249.08 MB** (261,176,478 B) |
+| Windows 10/11 | x64 | Windows 10 | `SecretGator.Setup.0.5.0.exe` | **258.21 MB** (270,752,348 B) |
+| Windows 10/11 | x64 | Windows 10 | `SecretGator-0.5.0-portable.exe` | **257.92 MB** (270,451,570 B) |
+| Linux | x64 | Ubuntu 20.04+ / Debian 11+ | `SecretGator-0.5.0-x86_64.AppImage` | **320.89 MB** (336,473,196 B) |
+| Linux | x64 | Ubuntu 20.04+ / Debian 11+ | `SecretGator-0.5.0-amd64.deb` | **285.29 MB** (299,145,312 B) |
+| macOS (Apple Silicon) | arm64 | macOS 11+ | `SecretGator-0.5.0-arm64.dmg` | **255.04 MB** (267,424,310 B) |
+| macOS (Apple Silicon) | arm64 | macOS 11+ | `SecretGator-0.5.0-arm64.zip` | **250.46 MB** (262,625,392 B) |
 
 Installed footprint on Windows ≈ **450 MB**. The big constant is the backend: a PyInstaller one-file
 binary of **180.3 MB** that bundles Python, onnxruntime, the PP-OCRv4 OCR models, PyMuPDF, python-docx and
