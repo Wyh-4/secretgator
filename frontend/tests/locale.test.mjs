@@ -16,8 +16,7 @@ const vite = await createServer({
   appType: 'custom',
 });
 after(() => vite.close());
-const { LocaleProvider, translate } = await vite.ssrLoadModule('/src/i18n.tsx');
-const { LanguageGate } = await vite.ssrLoadModule('/src/components/LanguageGate.tsx');
+const { LocaleProvider, translate, useLocale } = await vite.ssrLoadModule('/src/i18n.tsx');
 const { english } = await vite.ssrLoadModule('/src/locales/en.ts');
 const constants = await vite.ssrLoadModule('/src/lib/constants.ts');
 
@@ -64,20 +63,39 @@ test('all static interface messages and entity labels have English translations'
   assert.deepEqual(missing, []);
 });
 
-test('first run shows the chooser and a saved language opens the application', () => {
+function renderLabel(language, saved = null) {
   const previous = globalThis.window;
-  const render = (saved) => {
-    globalThis.window = { localStorage: { getItem: () => saved } };
-    return renderToStaticMarkup(React.createElement(LocaleProvider, null,
-      React.createElement(LanguageGate, null, React.createElement('p', null, 'Application content'))));
-  };
+  function Label() {
+    return useLocale().t('原始文本');
+  }
   try {
-    assert.match(render(null), /Choose a language/);
-    assert.match(render('invalid'), /Choose a language/);
-    assert.match(render('en-US'), /Application content/);
-    assert.match(render('zh-CN'), /Application content/);
+    globalThis.window = {
+      navigator: { language },
+      localStorage: { getItem(key) {
+        assert.equal(key, 'secretgator.locale');
+        if (saved instanceof Error) throw saved;
+        return saved;
+      } },
+    };
+    return renderToStaticMarkup(React.createElement(LocaleProvider, null, React.createElement(Label)));
   } finally {
     if (previous === undefined) delete globalThis.window;
     else globalThis.window = previous;
   }
+}
+
+test('first launch defaults to English outside Chinese locales', () => {
+  for (const language of ['C', 'C.UTF-8', 'en-US', 'fr-FR', 'zhx', '', undefined]) {
+    assert.equal(renderLabel(language), 'Original text');
+  }
+  for (const language of ['zh', 'zh-CN', 'zh-Hant-TW', 'zh_CN.UTF-8']) {
+    assert.equal(renderLabel(language), '原始文本');
+  }
+});
+
+test('saved language overrides the system and unusable storage falls back to it', () => {
+  assert.equal(renderLabel('zh-CN', 'en-US'), 'Original text');
+  assert.equal(renderLabel('en-US', 'zh-CN'), '原始文本');
+  assert.equal(renderLabel('C', 'invalid'), 'Original text');
+  assert.equal(renderLabel('zh-CN', new Error('Storage unavailable')), '原始文本');
 });

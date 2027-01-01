@@ -23,10 +23,9 @@ SecretGator 是一款**本地优先**的桌面端敏感数据脱敏工具。你�
 Linux 版提供 **AppImage** 和 **.deb**，v0.5.0 的 AppImage 已在一台真实的 Ubuntu 24.04 桌面虚拟机
 （X11/XWayland）上验证：窗口正常加载、本地后端启动、脱敏功能可用。
 
-- 首次启动先选择界面语言（**简体中文 / English**），之后可在 **设置 → 界面语言** 中随时切换。
+- 中文系统默认显示简体中文，其他系统默认显示英文。可在 **设置 → 界面语言** 中随时切换。
 - 用内置示例脱敏：**12 项 / ~9 ms**，输出类型化占位符（`<API_KEY_1>`、`<JWT_1>`、`<EMAIL_1>` 等）。
 
-![首次启动的语言选择](docs/screenshots/linux-language-chooser.png)
 ![英文界面的脱敏结果](docs/screenshots/linux-en-redaction.png)
 ![设置中的界面语言切换](docs/screenshots/linux-settings-language.png)
 
@@ -181,7 +180,7 @@ SecretGator/
 
 ## 开发运行
 
-首次启动时可选择简体中文或 English。之后可在设置中的「界面语言」随时切换，选择会保存在本机。
+首次启动时自动识别系统语言，无法识别时使用英文。在设置中的「界面语言」手动切换后，应用会优先使用本机保存的选择。
 
 ### 0. 环境
 

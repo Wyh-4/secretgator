@@ -14,17 +14,19 @@ export function translate(locale: Locale, message: string, values: Values = {}):
   );
 }
 
-function readLocale(): Locale | null {
+function readLocale(): Locale {
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved === 'zh-CN' || saved === 'en-US' ? saved : null;
+    if (saved === 'zh-CN' || saved === 'en-US') return saved;
   } catch {
-    return null;
+    // Storage may be unavailable. Keep following the system language.
   }
+  const language = typeof window === 'undefined' ? '' : window.navigator?.language;
+  return /^zh(?:[-_]|$)/i.test(language ?? '') ? 'zh-CN' : 'en-US';
 }
 
 interface LocaleContextValue {
-  locale: Locale | null;
+  locale: Locale;
   setLocale: (locale: Locale) => void;
   t: Translate;
 }
@@ -32,7 +34,7 @@ interface LocaleContextValue {
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, updateLocale] = useState<Locale | null>(readLocale);
+  const [locale, updateLocale] = useState<Locale>(readLocale);
   const setLocale = useCallback((next: Locale) => {
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
@@ -42,10 +44,10 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     updateLocale(next);
   }, []);
   useEffect(() => {
-    document.documentElement.lang = locale ?? 'en';
+    document.documentElement.lang = locale;
     document.title = locale === 'zh-CN' ? 'SecretGator · 本地脱敏' : 'SecretGator · Local redaction';
   }, [locale]);
-  const t = useCallback<Translate>((message, values) => translate(locale ?? 'zh-CN', message, values), [locale]);
+  const t = useCallback<Translate>((message, values) => translate(locale, message, values), [locale]);
   return <LocaleContext.Provider value={{ locale, setLocale, t }}>{children}</LocaleContext.Provider>;
 }
 
