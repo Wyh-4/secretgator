@@ -24,7 +24,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Skeleton } from './ui/skeleton';
 import { useToast } from './ui/toast';
-import { LanguageOptions } from './LanguageGate';
+import { LanguageOptions } from './LanguageOptions';
 
 interface SettingsDrawerProps {
   open: boolean;

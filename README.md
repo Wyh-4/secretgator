@@ -39,11 +39,10 @@ analyze — sends the sanitized text to the model **you** configured with **your
 The Linux build ships as an **AppImage** and a **.deb**, and the v0.5.0 AppImage was verified on a real
 Ubuntu 24.04 desktop VM (X11/XWayland): the window loads, the local backend starts, and redaction works.
 
-- First run asks for the interface language (**简体中文 / English**); switch it later in **Settings → Interface language**.
+- SecretGator opens in Simplified Chinese on Chinese systems and English elsewhere. Change it in **Settings → Interface language**.
 - Redaction on the bundled sample: **12 items in ~9 ms**, replaced with typed placeholders
   (`<API_KEY_1>`, `<JWT_1>`, `<EMAIL_1>`, …).
 
-![Language chooser on first launch](docs/screenshots/linux-language-chooser.png)
 ![English UI showing a redaction result](docs/screenshots/linux-en-redaction.png)
 ![Settings: interface language switcher](docs/screenshots/linux-settings-language.png)
 
@@ -160,8 +159,8 @@ The backend never listens on a public interface, and no telemetry or update chec
 
 ## Quick start
 
-On first launch, choose English or Simplified Chinese. You can change the
-interface language at any time in Settings. The selection is saved locally.
+SecretGator follows the system language, with English as the fallback.
+A language selected in Settings is saved locally and overrides the system language.
 
 ### Option A — installer (Windows 10/11 x64)
 
