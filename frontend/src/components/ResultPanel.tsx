@@ -89,7 +89,7 @@ export function ResultPanel({
     <section className="flex min-h-0 min-w-0 flex-col bg-panel/30">
       <header className="flex shrink-0 items-center gap-2 border-b border-line px-3.5 py-2">
         <ShieldCheck className="h-3.5 w-3.5 text-success" />
-        <h2 className="text-[12.5px] font-semibold text-ink">{t("脱敏结果")}</h2>
+        <h2 className="text-sm font-semibold text-ink">{t("脱敏结果")}</h2>
         {data ? (
           <span className="hidden items-center gap-1 font-mono text-[10px] tabular-nums text-muted/80 sm:flex">
             {data.stats.total} {t("处")}
@@ -193,12 +193,12 @@ function EmptyResult() {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center">
       <div className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-line bg-panel/70">
-        <ShieldCheck className="h-5 w-5 text-muted/50" />
+        <ShieldCheck className="h-5 w-5 text-accent" />
         <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-accent/60" />
       </div>
       <div>
-        <p className="text-[12.5px] text-ink/70">{t("脱敏结果将在此显示")}</p>
-        <p className="mx-auto mt-1 max-w-[290px] text-[11px] leading-relaxed text-muted/60">
+        <p className="text-sm font-medium text-ink">{t("脱敏结果将在此显示")}</p>
+        <p className="mx-auto mt-1 max-w-[340px] text-xs leading-relaxed text-muted">
           {t("在左侧粘贴文本后点击「脱敏」，敏感信息会在本机被替换为类型占位符。")}
         </p>
       </div>

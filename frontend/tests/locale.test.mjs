@@ -63,7 +63,9 @@ test('all static interface messages and entity labels have English translations'
   assert.deepEqual(missing, []);
 });
 
-function renderLabel(language, saved = null) {
+const { Root } = await vite.ssrLoadModule('/src/Root.tsx');
+
+function renderScreen(language, saved = null, component = null) {
   const previous = globalThis.window;
   function Label() {
     return useLocale().t('原始文本');
@@ -77,6 +79,7 @@ function renderLabel(language, saved = null) {
         return saved;
       } },
     };
+    if (component) return renderToStaticMarkup(React.createElement(component));
     return renderToStaticMarkup(React.createElement(LocaleProvider, null, React.createElement(Label)));
   } finally {
     if (previous === undefined) delete globalThis.window;
@@ -86,16 +89,31 @@ function renderLabel(language, saved = null) {
 
 test('first launch defaults to English outside Chinese locales', () => {
   for (const language of ['C', 'C.UTF-8', 'en-US', 'fr-FR', 'zhx', '', undefined]) {
-    assert.equal(renderLabel(language), 'Original text');
+    assert.equal(renderScreen(language), 'Original text');
   }
   for (const language of ['zh', 'zh-CN', 'zh-Hant-TW', 'zh_CN.UTF-8']) {
-    assert.equal(renderLabel(language), '原始文本');
+    assert.equal(renderScreen(language), '原始文本');
   }
 });
 
 test('saved language overrides the system and unusable storage falls back to it', () => {
-  assert.equal(renderLabel('zh-CN', 'en-US'), 'Original text');
-  assert.equal(renderLabel('en-US', 'zh-CN'), '原始文本');
-  assert.equal(renderLabel('C', 'invalid'), 'Original text');
-  assert.equal(renderLabel('zh-CN', new Error('Storage unavailable')), '原始文本');
+  assert.equal(renderScreen('zh-CN', 'en-US'), 'Original text');
+  assert.equal(renderScreen('en-US', 'zh-CN'), '原始文本');
+  assert.equal(renderScreen('C', 'invalid'), 'Original text');
+  assert.equal(renderScreen('zh-CN', new Error('Storage unavailable')), '原始文本');
+});
+
+test('the first screen is the localized workspace without a language prompt', () => {
+  for (const language of ['C', 'en-US', 'fr-FR']) {
+    const html = renderScreen(language, null, Root);
+    assert.match(html, /Original text/);
+    assert.match(html, /Redacted result/);
+    assert.doesNotMatch(html, /Choose a language/);
+    // The closed Settings drawer also contains native language names.
+    const workspace = html.slice(0, html.indexOf('</main>'));
+    assert.match(workspace, /<main/);
+    assert.doesNotMatch(workspace, /\p{Script=Han}/u);
+  }
+  assert.match(renderScreen('zh-CN', null, Root), /原始文本/);
+  assert.match(renderScreen('zh-CN', 'en-US', Root), /Original text/);
 });
