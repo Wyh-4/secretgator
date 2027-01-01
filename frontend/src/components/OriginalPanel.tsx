@@ -77,7 +77,7 @@ export function OriginalPanel({
     <section className="dr-panel-left flex min-h-0 min-w-0 flex-col bg-panel/30">
       <header className="flex shrink-0 items-center gap-2 border-b border-line px-3.5 py-2">
         <FileText className="h-3.5 w-3.5 text-accent" />
-        <h2 className="text-[12.5px] font-semibold text-ink">{t("原始文本")}</h2>
+        <h2 className="text-sm font-semibold text-ink">{t("原始文本")}</h2>
         <span className="hidden text-[10.5px] text-muted/70 sm:inline">{t("全程本机处理，不上传")}</span>
         <div
           className="ml-auto flex items-center gap-1 font-mono text-[10.5px] tabular-nums text-muted/80"
@@ -162,7 +162,7 @@ export function OriginalPanel({
               if (canRedact) onRedact();
             }
           }}
-          className="dr-textarea h-full w-full resize-none bg-transparent px-3.5 py-3 font-mono text-[12.5px] leading-[1.8] text-ink caret-accent outline-none placeholder:text-muted/40 disabled:opacity-30"
+          className="dr-textarea h-full w-full resize-none bg-transparent px-3.5 py-3 font-mono text-[13px] leading-[1.8] text-ink caret-accent outline-none placeholder:text-muted disabled:opacity-30"
         />
 
         {!ready ? (
@@ -202,7 +202,7 @@ export function OriginalPanel({
           }}
         />
 
-        <span className="hidden text-[10.5px] text-muted/55 sm:inline">{t("支持 PDF / DOCX / TXT / MD")}</span>
+        <span className="hidden text-xs text-muted sm:inline">{t("支持 PDF / DOCX / TXT / MD")}</span>
 
         <span className="mx-0.5 h-4 w-px bg-line" aria-hidden="true" />
 

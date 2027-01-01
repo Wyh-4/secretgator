@@ -565,6 +565,7 @@ function splashLogoDataUrl() {
 }
 
 function splashHtml(logoDataUrl) {
+  const chinese = /^zh(?:[-_]|$)/i.test(app.getLocale());
   const logo = logoDataUrl
     ? `<img class="logo" src="${logoDataUrl}" alt="" />`
     : `<div class="core">SG</div>`;
@@ -600,9 +601,9 @@ function splashHtml(logoDataUrl) {
 </style></head><body><div class="wrap">
   <div class="halo">${logo}</div>
   <div class="name">Secret<b>Gator</b></div>
-  <div class="sub">本地引擎启动中 · Starting local engine</div>
+  <div class="sub">${chinese ? '本地引擎启动中' : 'Starting local engine'}</div>
   <div class="bar"><i></i></div>
-  <div class="hint">断网可用 · 数据不出本机</div>
+  <div class="hint">${chinese ? '断网可用 · 本地脱敏' : 'Offline redaction on this device'}</div>
 </div></body></html>`;
 }
 

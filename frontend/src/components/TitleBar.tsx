@@ -44,11 +44,11 @@ export function TitleBar({ status, version, onOpenSettings, onRetry }: TitleBarP
             style={{ color: meta.color }}
             aria-hidden="true"
           />
-          <span className="truncate text-[11px] tracking-wide" style={{ color: meta.color }}>
+          <span className="truncate text-xs tracking-wide" style={{ color: meta.color }}>
             {t(meta.text)}
           </span>
           {status === 'ready' && version ? (
-            <span className="hidden font-mono text-[9.5px] text-muted/60 sm:inline">v{version}</span>
+            <span className="hidden font-mono text-[11px] text-muted sm:inline">v{version}</span>
           ) : null}
           {status === 'error' ? (
             <button
